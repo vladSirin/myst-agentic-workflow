@@ -59,8 +59,7 @@ is authoritative for published versions. The CHANGELOG head can describe an
 unreleased preview. These repository-based install and update commands can select
 changes on the default branch before a release is tagged.
 
-Start a fresh session after updating. The [historical acceptance report](docs/upstream-release-acceptance-2026-10-09.md)
-records earlier install checks for both Git and Perforce projects.
+Start a fresh session after updating.
 
 ## Migrating from v4
 
