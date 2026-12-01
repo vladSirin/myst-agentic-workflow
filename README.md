@@ -204,9 +204,8 @@ myst-agentic-workflow/
 
 Every `v*` tag auto-publishes a GitHub Release with that version's CHANGELOG
 section as the body. [GitHub Releases](https://github.com/vladSirin/myst-agentic-workflow/releases)
-owns the published version and artifacts. The [CHANGELOG](CHANGELOG.md) describes
-5.6.0, and the [release status](docs/upstream-release-candidate-2026-10-09.md#current-status)
-records its owner decision and verification limits.
+lists the published versions and artifacts. The [CHANGELOG](CHANGELOG.md)
+describes what changed in each version.
 Architecture decisions live in the ADRs under [`docs/`](docs/);
 [ADR-0007](docs/adr-0007-lean-library-supersedes-vendor-render-model.md) records the
 v5 restructure and its tradeoffs.
