@@ -40,6 +40,26 @@ and the 5.6.0 tag/release. Future changes use the normal versioning rules.
 checks this file has the matching section, and tags. (Before v5.0.0 the number lived in five
 places; the other three sites no longer exist.)
 
+## [5.7.0] - 2026-12-01 - Fresh reviews, leaner skills, and weekly reports
+
+- Code review starts the Standards and Spec reviewers with fresh context. Fixes
+  go back to the same reviewer. Implementation supplies the ticket and the full
+  change under review, including mixed Git changes or a named Perforce changelist.
+- Six more skills start their delegated work with fresh context. This covers
+  spec implementation, research, grilling, Wayfinder, Design It Twice, and
+  architecture review. Seventeen skill wrappers now use shorter instructions
+  and retain the project-specific inputs their upstream methods need.
+- The starter workflow explains when a ticket is ready for implementation and
+  when a person must check the result. It also covers retiring an accepted
+  Markdown spec. With Git, first verify the accepted contents in default branch
+  history, including after a squash merge. With Perforce, record the submitted
+  depot revision for recovery. Hosted GitHub and GitLab specs stay in the issue tracker.
+- CI checks the YAML frontmatter of every public skill with Matt Pocock's pinned parser.
+- After the PC trial, [PR #140](https://github.com/vladSirin/myst-agentic-workflow/pull/140)
+  added the optional `weekly-report` skill. In Codex, run
+  `$myst-dev-kit:weekly-report` to summarize Git or Perforce work. It can also
+  report local token usage and save the report to a local archive.
+
 ## [5.6.0] - 2026-10-29 - Review evidence and bounded review
 
 Prepared after local PC preview use in
