@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="360" viewBox="0 0 1200 360" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="12" y1="12" x2="1188" y2="348" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0F172A"/>
+      <stop offset="100%" stop-color="#1E293B"/>
+    </linearGradient>
+    <linearGradient id="borderGrad" x1="12" y1="12" x2="1188" y2="348" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F59E0B"/>
+      <stop offset="100%" stop-color="#A855F7"/>
+    </linearGradient>
+    <linearGradient id="tileBg" x1="68" y1="76" x2="276" y2="284" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0F172A"/>
+      <stop offset="100%" stop-color="#1E293B"/>
+    </linearGradient>
+    <linearGradient id="mystStroke" x1="44" y1="154" x2="164" y2="60" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FDE68A"/>
+      <stop offset="50%" stop-color="#F59E0B"/>
+      <stop offset="100%" stop-color="#C084FC"/>
+    </linearGradient>
+    <linearGradient id="accentGlow" x1="330" y1="180" x2="1140" y2="180" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F59E0B" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#A855F7" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Hero card -->
+  <rect x="12" y="12" width="1176" height="336" rx="28" fill="url(#bg)" stroke="url(#borderGrad)" stroke-width="3"/>
+
+  <!-- Subtle background grid & accent glow -->
+  <g stroke="#F59E0B" stroke-opacity="0.08" stroke-width="1">
+    <path d="M320 12 V348 M460 12 V348 M600 12 V348 M740 12 V348 M880 12 V348 M1020 12 V348"/>
+    <path d="M12 100 H1188 M12 180 H1188 M12 260 H1188"/>
+  </g>
+  <rect x="330" y="64" width="810" height="232" rx="20" fill="url(#accentGlow)"/>
+
+  <!-- Matching icon tile on left -->
+  <g transform="translate(68, 76)">
+    <rect x="0" y="0" width="208" height="208" rx="44" fill="url(#tileBg)" stroke="url(#borderGrad)" stroke-width="4"/>
+    <path d="M44 154 V60 L104 116 L164 60 V154" stroke="url(#mystStroke)" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M74 154 H134" stroke="#A855F7" stroke-width="8" stroke-linecap="round"/>
+    <circle cx="104" cy="116" r="16" fill="#F8FAFC" stroke="#F59E0B" stroke-width="6"/>
+  </g>
+
+  <!-- Title & subtitle -->
+  <text x="332" y="138" fill="#F8FAFC" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="48" font-weight="700" letter-spacing="-0.8">Myst Dev Kit</text>
+  <text x="332" y="184" fill="#CBD5E1" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="22" font-weight="400">Agentic delivery workflow, engineering discipline &amp; two-axis review</text>
+
+  <!-- Feature pills -->
+  <g font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="14" font-weight="600" letter-spacing="0.8">
+    <rect x="332" y="222" width="128" height="38" rx="19" fill="#0F172A" stroke="#F59E0B" stroke-width="1.5"/>
+    <text x="396" y="246" fill="#FEF3C7" text-anchor="middle">32 SKILLS</text>
+
+    <rect x="476" y="222" width="184" height="38" rx="19" fill="#0F172A" stroke="#C084FC" stroke-width="1.5"/>
+    <text x="568" y="246" fill="#F3E8FF" text-anchor="middle">TWO-AXIS REVIEW</text>
+
+    <rect x="676" y="222" width="176" height="38" rx="19" fill="#0F172A" stroke="#A855F7" stroke-width="1.5"/>
+    <text x="764" y="246" fill="#EDE9FE" text-anchor="middle">GIT &amp; PERFORCE</text>
+  </g>
+</svg>

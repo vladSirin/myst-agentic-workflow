@@ -1,3 +1,5 @@
+![Myst Dev Kit Banner](assets/banner.svg)
+
 # myst-agentic-workflow
 
 **A lean agentic skills library for [Claude Code](https://github.com/anthropics/claude-code), [Codex](https://github.com/openai/codex), and [OpenCode](https://opencode.ai) — one shared source, per-tool one-line install.**
