@@ -172,9 +172,12 @@ claim is not evidence. Check that the cited content and result support the claim
 not just that all four fields exist.
 
 If support is missing, stale, or does not establish the fault, request evidence or
-reassessment from the originating reviewer. Keep the finding BLOCKING and record the
-gap; make no blocker-driven edit and no silent downgrade. Evidence supplied by the main
-session does not clear the finding. Only that reviewer's new verdict can clear it.
+reassessment from the originating reviewer (or, for a stateless headless dispatcher that
+cannot resume sessions, a fresh isolated reassessment on the same axis and at least the
+same reviewer tier explicitly supplied with the prior findings, new pin, delta, and
+preserved round count). Keep the finding BLOCKING and record the gap; make no
+blocker-driven edit and no silent downgrade. Evidence supplied by the main session does
+not clear the finding. Only that reassessment's new verdict can clear it.
 
 ### Automatic review budget
 
@@ -245,8 +248,10 @@ re-run the affected axis), named findings only, or defer.
 
 **No direct submit after fixing a BLOCKER.** Re-run the axis that raised it and present the
 new aggregate here first. Step 5's closed repair list never clears a BLOCKING finding.
-Only the originating reviewer's own
-re-verdict clears its BLOCKING, and the user still decides on the result.
+Only the originating reviewer's own re-verdict — or, for a stateless headless dispatcher
+that cannot resume sessions, a conforming fresh reassessment on the same axis and at least
+the same reviewer tier supplied with the prior findings, new pin, delta, and preserved
+round count — clears its BLOCKING, and the user still decides on the result.
 
 **A changeset implementing a `ready-for-human` ticket is never published**, in any mode.
 Park it (VCS-MECHANICS), append `GATED-SHELVED: process error - agent implemented a
