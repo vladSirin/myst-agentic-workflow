@@ -13,5 +13,12 @@ per axis. Only a confirmed fresh report completes an initial review. Retain
 inherited reports and repeat only that axis. If freshness cannot be verified,
 leave the required axis and publication gate pending. Record confirmed Spec skips.
 
-Send fixes to the original reviewer with the new pin and delta. Preserve its
-history and round count. If unavailable, report the reassessment as pending.
+Send fixes to the original reviewer with the new pin and delta. When using a
+stateless headless dispatcher that does not resume sessions, a fresh isolated
+reassessment session on the same axis and at least the same reviewer tier may
+reassess and clear prior findings only when explicitly supplied with the
+originating reviewer's prior findings, the new pin, the delta, and the
+preserved round count. Preserve the round count and stop at the round cap for
+human decision. If neither the originating reviewer nor a conforming headless
+reassessment is available, keep prior blockers open and report reassessment as
+pending.
