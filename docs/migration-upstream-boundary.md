@@ -1,5 +1,7 @@
 # Upstream boundary migration inventory
 
+> **Historical migration record (2026-10-10):** This inventory documents the completed v5.5.0 upstream-boundary migration (31 skills). Later additions (such as `weekly-report` in v5.7.0, bringing the library to 32 skills) are tracked in [CHANGELOG.md](../CHANGELOG.md), and subsequent refreshes of imported skills are recorded in each imported skill's `UPSTREAM.json`.
+
 Status as of 2026-10-10: all retained imports and the retirement are
 owner-verified and merged through PR #107. Main carries the 5.5.0 preview;
 the latest published release remains v5.4.0. The migration exception is closed.

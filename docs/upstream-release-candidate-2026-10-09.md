@@ -2,6 +2,8 @@
 
 ## Current status
 
+> **Historical snapshot (v5.6.0, 2026-10-29):** The record below captures the v5.6.0 release decision and acceptance scope. Later releases (v5.7.0+) are tracked in [CHANGELOG.md](../CHANGELOG.md) and [GitHub Releases](https://github.com/vladSirin/myst-agentic-workflow/releases).
+
 Use [GitHub Releases](https://github.com/vladSirin/myst-agentic-workflow/releases)
 for published versions and artifacts. Use the
 [tag list](https://github.com/vladSirin/myst-agentic-workflow/tags) and release

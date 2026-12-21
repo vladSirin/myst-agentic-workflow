@@ -36,9 +36,10 @@ Use myst-dev-kit:roundtable to examine the tradeoffs of adding AI agents to our 
 
 ## Version status
 
-See [GitHub Releases](https://github.com/vladSirin/myst-agentic-workflow/releases)
-for published versions and artifacts. The [release status](docs/upstream-release-candidate-2026-10-09.md#current-status)
-records the owner decision and verification limits.
+For current version status, see [GitHub Releases](https://github.com/vladSirin/myst-agentic-workflow/releases)
+and [CHANGELOG.md](CHANGELOG.md). The
+[historical v5.6.0 release-acceptance record](docs/upstream-release-candidate-2026-10-09.md#current-status)
+documents the owner decision and verification limits.
 
 ## Install
 
@@ -148,8 +149,8 @@ Imported content comes from [mattpocock/skills](https://github.com/mattpocock/sk
 and the Hammer app's advanced-capability bundle
 ([dreamwords/hammer-releases](https://github.com/dreamwords/hammer-releases);
 `deep-dive` by 卡兹克, `roundtable` by 李继刚); the remaining skills are local-origin.
-All twenty-four Matt imports use the recorded refresh pin. Both Hammer imports
-record their selected release and existing permission. [LICENSE](LICENSE) and
+Each of the twenty-four Matt imports records its own pinned upstream commit and file hashes in its UPSTREAM.json.
+Both Hammer imports record their selected release and existing permission. [LICENSE](LICENSE) and
 per-skill provenance notes preserve their respective attribution.
 
 **Source restoration is complete on main.** All twenty-six
@@ -163,10 +164,11 @@ its acceptance evidence. The catalog above describes this checkout. Release and
 consumer acceptance are tracked separately from source restoration. Claude
 runtime tests remain deferred.
 The [combined acceptance report](docs/upstream-release-acceptance-2026-10-09.md)
-records the bounded install and consumer checks. The
+records the bounded install and consumer checks.
+[GitHub Releases](https://github.com/vladSirin/myst-agentic-workflow/releases)
+and [CHANGELOG.md](CHANGELOG.md) track current releases (v5.7.0+). The
 [release status](docs/upstream-release-candidate-2026-10-09.md#current-status)
-records release decisions and publication evidence. Its dated candidate
-sections preserve the earlier evidence.
+preserves the historical v5.6.0 acceptance and candidate evidence.
 
 Adding or retiring a skill updates its catalog row through the
 [per-skill checklist](CONTRIBUTING.md). The temporary migration exception closed
@@ -190,11 +192,15 @@ myst-agentic-workflow/
 ├── retire-legacy.ps1                 # transitional v4-state cleanup (dies with the stub in a later MINOR)
 ├── .github/workflows/tests.yml       # CI: PS 5.1 parse, ASCII/BOM, lint, pinned-source verification
 ├── tools/verify_upstream.py          # repository-only pinned-source verifier
+├── tools/check_review_probes.py      # scores review protocol probe results
 ├── upstream-policy.json             # local skills and explicit migration debt
 ├── .github/workflows/release.yml     # tag push v* -> GitHub Release from the CHANGELOG section
 ├── .claude-plugin/marketplace.json   # plugin marketplace (Claude Code native)
 ├── .agents/plugins/marketplace.json  # plugin marketplace (Codex native)
+├── assets/                           # banner and logo
 ├── docs/                             # ADRs + the v5 migration inventory
+├── fixtures/                         # review protocol test cases
+├── tests/                            # review protocol, upstream verification, and weekly report tests
 ├── plugins/myst-dev-kit/
 │   ├── .claude-plugin/plugin.json    # dual plugin manifests (one per tool)
 │   ├── .codex-plugin/plugin.json
