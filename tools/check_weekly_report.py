@@ -9,20 +9,24 @@ import re
 import sys
 
 
-# Known internal model codenames that must not leak into published team reports.
-DEFAULT_INTERNAL_CODENAMES = (
-    "gpt-6.3-astra",
-    "gemini-neon",
-    "gemini-carbon",
-    "gemini-helium",
-    "gemini-hydrogen",
+# Match both versioned and unversioned internal model codenames.
+BANNED_CODENAME_PATTERNS = (
+    re.compile(r"(?i)\bgemini-\d+(?:\.\d+)?-(?:neon|carbon|helium|hydrogen)(?:-[a-z0-9]+)*\b"),
+    re.compile(r"(?i)\bgemini-(?:neon|carbon|helium|hydrogen)\b"),
+    re.compile(r"(?i)\bgpt-\d+(?:\.\d+)?-astra\b"),
 )
 
-ID_PATTERN = re.compile(r"\b(?:PR|CL|#)\s*(\d+)\b|\b([0-9a-f]{7,40})\b", re.IGNORECASE)
-TOKEN_HEADING_PATTERN = re.compile(r"(?im)^#{1,4}\s*.*(?:token|usage|cost|efficiency).*$")
-TOKEN_METRIC_PATTERN = re.compile(r"(?i)\b(?:input_tokens|output_tokens|cached_input_tokens|total\s+tokens|estimated\s+cost|\$\s*\d+\.\d{2})\b")
-TAKEAWAY_SECTION_PATTERN = re.compile(r"(?im)^#{1,4}\s+.*takeaways?.*$")
-H_ANY_PATTERN = re.compile(r"(?m)^#{1,4}\s+")
+TOKEN_HEADING_PATTERN = re.compile(
+    r"(?im)^#{1,6}[ \t]*.*(?:token|usage|cost|efficiency|ai[ \t]+compute|cache[ \t]+hit|api-equiv).*$"
+)
+TOKEN_METRIC_PATTERN = re.compile(
+    r"(?i)\b(?:input_tokens|output_tokens|cached_input_tokens|total[ \t]+tokens|estimated[ \t]+cost"
+    r"|ai[ \t]+compute|cache[ \t]+hit|est\.?[ \t]*api-equiv)\b|\$[ \t]*\d+\.\d{2}"
+)
+ARCHIVE_CLAIM_PATTERN = re.compile(r"(?i)\b(?:saved[ \t]+to[ \t]+archive|local[ \t]+archive)\b")
+TAKEAWAY_HEADING_PATTERN = re.compile(r"(?im)^(#{1,6})[ \t]+.*takeaways?.*$")
+TAKEAWAY_QUOTE_PATTERN = re.compile(r"(?im)^>[ \t]*\*\*key[ \t]+takeaways?.*\*\*[ \t]*$")
+ANY_HEADING_PATTERN = re.compile(r"(?m)^(#{1,6})[ \t]+")
 
 
 def extract_completed_ids(work):
@@ -39,23 +43,89 @@ def extract_completed_ids(work):
 
 
 def find_section_text(report, heading_pattern):
+    """Return text under matched heading until the next heading of equal or higher level."""
     match = heading_pattern.search(report)
     if not match:
         return None
+    level = len(match.group(1))
     start = match.end()
-    next_h = H_ANY_PATTERN.search(report, start)
-    end = next_h.start() if next_h else len(report)
-    return report[start:end]
+    for next_h in ANY_HEADING_PATTERN.finditer(report, start):
+        if len(next_h.group(1)) <= level:
+            return report[start:next_h.start()]
+    return report[start:]
 
 
-def validate_weekly_report(work, report, usage=None, no_tokens=False, no_save=False,
-                           banned_codenames=DEFAULT_INTERNAL_CODENAMES):
+def find_takeaways_bullets(report):
+    """Return (found_section_bool, bullet_lines) for heading or blockquoted Key Takeaways."""
+    heading_text = find_section_text(report, TAKEAWAY_HEADING_PATTERN)
+    if heading_text is not None:
+        bullets = [ln for ln in heading_text.splitlines() if re.match(r"^[ \t]*(?:[-*]|\d+\.)[ \t]+\S", ln)]
+        return True, bullets
+
+    qm = TAKEAWAY_QUOTE_PATTERN.search(report)
+    if qm:
+        lines = report[qm.end():].splitlines()
+        bullets = []
+        for ln in lines:
+            stripped = ln.strip()
+            if not stripped:
+                continue
+            if not stripped.startswith(">"):
+                break
+            inner = stripped[1:].lstrip()
+            if re.match(r"^(?:[-*]|\d+\.)[ \t]+\S", inner):
+                bullets.append(inner)
+        return True, bullets
+
+    return False, []
+
+
+def detect_invented_ids(completed_section, expected_set):
+    """Detect extra IDs in the completed section for PR-N, CL-N, #N, bare P4 CLs, and Git hashes."""
+    extra = set()
+    # Prefixed IDs (PR-10, CL-1970, #42)
+    prefixed_expected = {eid for eid in expected_set if re.match(r"^(?:PR-\d+|CL-\d+|#\d+)$", eid, re.IGNORECASE)}
+    if prefixed_expected:
+        for m in re.finditer(r"(?<!\w)(?:PR-\d+|CL-\d+|#\d+)(?!\w)", completed_section, re.IGNORECASE):
+            if m.group(0) not in expected_set:
+                extra.add(m.group(0))
+
+    # Bare numeric Perforce CL IDs (e.g., "1970" in work.completed; "CL 1971" or "`1971`" in report)
+    numeric_expected = {eid for eid in expected_set if eid.isdigit()}
+    if numeric_expected:
+        for m in re.finditer(r"(?i)\bCL[ \t#:-]*(\d{3,})\b", completed_section):
+            if m.group(1) not in numeric_expected:
+                extra.add(f"CL {m.group(1)}")
+        for m in re.finditer(r"`(\d{3,})`", completed_section):
+            if m.group(1) not in numeric_expected:
+                extra.add(m.group(1))
+
+    # Abbreviated Git commit hashes (7-40 hex chars)
+    hex_expected = {eid.lower() for eid in expected_set if re.match(r"^[0-9a-f]{7,40}$", eid, re.IGNORECASE)}
+    if hex_expected:
+        for m in re.finditer(r"(?<![0-9a-zA-Z])([0-9a-f]{7,40})(?![0-9a-zA-Z])", completed_section):
+            token = m.group(1).lower()
+            if not any(token.startswith(e) or e.startswith(token) for e in hex_expected):
+                extra.add(token)
+
+    return sorted(extra)
+
+
+def check_codename_leaks(text, label="report"):
+    leaks = []
+    for pat in BANNED_CODENAME_PATTERNS:
+        for m in pat.finditer(text):
+            leaks.append(f"internal model codename leaked in {label}: {m.group(0)}")
+    return leaks
+
+
+def validate_weekly_report(work, report, usage=None, no_tokens=False, no_save=False):
     errors = []
     if not isinstance(work, dict):
         return ["work JSON must be an object"]
 
     meta = work.get("meta")
-    if isinstance(meta, dict) and meta.get("complete") is not True:
+    if not isinstance(meta, dict) or meta.get("complete") is not True:
         errors.append("work.meta.complete must be true before generating a report")
 
     expected_ids = extract_completed_ids(work)
@@ -64,32 +134,40 @@ def validate_weekly_report(work, report, usage=None, no_tokens=False, no_save=Fa
     expected_set = set(expected_ids)
 
     counts = work.get("counts")
-    if isinstance(counts, dict) and "completed" in counts:
-        if counts["completed"] != len(expected_ids):
-            errors.append(f"work.counts.completed ({counts['completed']}) != len(work.completed) ({len(expected_ids)})")
+    if isinstance(counts, dict):
+        if "completed" in counts and counts["completed"] != len(expected_ids):
+            errors.append(
+                f"work.counts.completed ({counts['completed']}) != len(work.completed) ({len(expected_ids)})"
+            )
+        if "completed_ids_returned" in counts:
+            returned = counts["completed_ids_returned"]
+            if returned != len(expected_ids) or ("completed" in counts and returned != counts["completed"]):
+                errors.append(
+                    f"work.counts.completed_ids_returned ({returned}) does not reconcile with completed count ({len(expected_ids)})"
+                )
 
     if expected_set:
         completed_section = find_section_text(
-            report, re.compile(r"(?im)^#{1,4}\s+.*completed.*$")
+            report, re.compile(r"(?im)^(#{1,6})[ \t]+.*completed.*$")
         )
         scan_text = completed_section if completed_section is not None else report
-        missing = sorted(eid for eid in expected_set if not re.search(rf"(?<!\w){re.escape(eid)}(?!\w)", scan_text))
+        missing = sorted(
+            eid for eid in expected_set
+            if not re.search(rf"(?<![0-9a-zA-Z]){re.escape(eid)}(?![0-9a-zA-Z])", scan_text)
+        )
         if missing:
             errors.append(f"missing completed IDs in report: {missing}")
 
         if completed_section is not None:
-            found_tokens = set()
-            for m in re.finditer(r"(?<!\w)(?:PR-\d+|CL-\d+|#\d+)(?!\w)", completed_section):
-                found_tokens.add(m.group(0))
-            if any(re.match(r"^(?:PR-\d+|CL-\d+|#\d+)$", eid) for eid in expected_set):
-                extra = sorted(found_tokens - expected_set)
-                if extra:
-                    errors.append(f"invented completed IDs in report: {extra}")
+            invented = detect_invented_ids(completed_section, expected_set)
+            if invented:
+                errors.append(f"invented completed IDs in report: {invented}")
 
-    lower_report = report.lower()
-    for codename in banned_codenames:
-        if codename.lower() in lower_report:
-            errors.append(f"internal model codename leaked in report: {codename}")
+    errors.extend(check_codename_leaks(report, "report"))
+    if isinstance(usage, dict):
+        tier_labels = usage.get("tier_labels")
+        if tier_labels is not None:
+            errors.extend(check_codename_leaks(json.dumps(tier_labels), "usage.tier_labels"))
 
     if no_tokens:
         if TOKEN_HEADING_PATTERN.search(report):
@@ -97,14 +175,12 @@ def validate_weekly_report(work, report, usage=None, no_tokens=False, no_save=Fa
         if TOKEN_METRIC_PATTERN.search(report):
             errors.append("--no-tokens set, but report contains token or cost KPI metrics")
 
-    if no_save and re.search(r"(?i)\bsaved\s+to\s+archive\b", report):
-        errors.append("--no-save set, but report claims it was saved to archive")
+    if no_save and ARCHIVE_CLAIM_PATTERN.search(report):
+        errors.append("--no-save set, but report claims it was saved to archive or includes a Local Archive notice")
 
-    takeaways = find_section_text(report, TAKEAWAY_SECTION_PATTERN)
-    if takeaways is not None:
-        bullets = [ln for ln in takeaways.splitlines() if re.match(r"^\s*(?:[-*]|\d+\.)\s+\S", ln)]
-        if len(bullets) != 3:
-            errors.append(f"Takeaways section must contain exactly 3 items, found {len(bullets)}")
+    found_takeaways, bullets = find_takeaways_bullets(report)
+    if found_takeaways and len(bullets) != 3:
+        errors.append(f"Takeaways section must contain exactly 3 items, found {len(bullets)}")
 
     return errors
 

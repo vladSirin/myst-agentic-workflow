@@ -78,6 +78,20 @@ class BumpScriptTests(unittest.TestCase):
             self.assertIn("plugins/myst-dev-kit/.claude-plugin/plugin.json", committed_files)
             self.assertIn("plugins/myst-dev-kit/.codex-plugin/plugin.json", committed_files)
 
+    def test_commit_rejects_changelog_section_only_in_staged_working_tree(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root, claude, codex = self.make_repo(tmp)
+            before = claude.read_text(encoding="utf-8")
+            (root / "CHANGELOG.md").write_text(
+                "# Changelog\n\n## [1.2.0] - 2026-12-21\n- Staged only.\n\n## [1.1.0] - 2026-12-21\n- Test release.\n",
+                encoding="utf-8",
+            )
+            subprocess.run(["git", "add", "CHANGELOG.md"], cwd=root, check=True)
+            result = self.run_bump(root, "1.2.0", "-Commit")
+            self.assertNotEqual(result.returncode, 0, "Expected failure when CHANGELOG section is missing from HEAD")
+            self.assertEqual(claude.read_text(encoding="utf-8"), before)
+            self.assertEqual(codex.read_text(encoding="utf-8"), before)
+
 
 @unittest.skipUnless(PWSH, "PowerShell not available")
 class RetireLegacyScriptTests(unittest.TestCase):

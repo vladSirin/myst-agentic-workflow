@@ -16,16 +16,21 @@ REQUIRED_HEADINGS = {
 }
 
 TICKET_PATTERN = re.compile(
-    r"(?i)(?:(?:\bticket|\bissue|\bspec):|(?:\bfixes\s+)?#\d+\b|\bworkflow-skip\b|\bno\s+ticket\b)"
+    r"(?i)(?:\b(?:ticket|issue):[ \t]*\S|\bworkflow:[ \t]*skipped\b|\bworkflow-skip\b|\bno[ \t]+ticket\b|(?:\bfixes[ \t]+)?#\d+\b)"
 )
-COMBINED_REVIEW_PATTERN = re.compile(r"(?im)^\s*[-*]\s*review\s*:\s*standards\b.*\bspec\b")
+COMBINED_REVIEW_PATTERN = re.compile(r"(?im)^[ \t]*[-*][ \t]*review[ \t]*:[ \t]*standards\b.*\bspec\b")
 AXIS_LINE_PATTERN = {
-    "Standards": re.compile(r"(?m)^Standards:\s*(.+)$"),
-    "Spec": re.compile(r"(?m)^Spec:\s*(.+)$"),
+    "Standards": re.compile(r"(?m)^Standards:[ \t]*(\S.*)$"),
+    "Spec": re.compile(r"(?m)^Spec:[ \t]*(\S.*)$"),
 }
-TITLE_TAG_PATTERN = re.compile(r"^\[[^\]]+\]\[[^\]]+\]\s*\S")
-H2_PATTERN = re.compile(r"(?m)^##\s+(.+?)\s*$")
-NON_GREEN_VERDICTS = ("BLOCKING", "WARNING", "FAIL", "FAILED", "PENDING", "NOT REVIEWED", "UNKNOWN")
+AXIS_ANY_LINE = {
+    "Standards": re.compile(r"(?m)^Standards:"),
+    "Spec": re.compile(r"(?m)^Spec:"),
+}
+VERDICT_TOKEN_PATTERN = re.compile(r"^(GREEN|WARNING|BLOCKING|SKIPPED|FAIL|FAILED|PENDING|UNKNOWN)\b", re.IGNORECASE)
+DISPOSITION_PATTERN = re.compile(r"(?i)\b(?:ACCEPTED|DEFERRED|RESOLVED|FIXED|WAIVED)\b")
+TITLE_TAG_PATTERN = re.compile(r"^\[[^\]]+\]\[[^\]]+\][ \t]*\S")
+H2_PATTERN = re.compile(r"(?m)^##[ \t]+(.+?)[ \t]*$")
 
 
 def split_sections(body):
@@ -40,6 +45,11 @@ def split_sections(body):
         if name not in sections:
             sections[name] = body[start:end]
     return headings, sections
+
+
+def parse_verdict_token(value):
+    m = VERDICT_TOKEN_PATTERN.match(value.strip())
+    return m.group(1).upper() if m else None
 
 
 def validate_description(vcs, body, ledger=None):
@@ -77,29 +87,39 @@ def validate_description(vcs, body, ledger=None):
         errors.append(f"headings must be exactly {expected} in order, got {headings}")
 
     evidence_text = sections.get("Evidence", "")
-    if evidence_text:
+    if "Evidence" in sections:
         if COMBINED_REVIEW_PATTERN.search(evidence_text):
             errors.append("combined '- Review: Standards ...; Spec ...' line is prohibited; use column-zero 'Standards:' and 'Spec:' lines")
 
-        for axis, pattern in AXIS_LINE_PATTERN.items():
-            if not pattern.search(evidence_text):
+        for axis in ("Standards", "Spec"):
+            raw_matches = list(AXIS_ANY_LINE[axis].finditer(evidence_text))
+            val_matches = list(AXIS_LINE_PATTERN[axis].finditer(evidence_text))
+            if len(raw_matches) == 0:
                 errors.append(f"missing column-zero unbulleted '{axis}:' line inside '## Evidence'")
+            elif len(raw_matches) > 1:
+                errors.append(f"duplicate '{axis}:' line inside '## Evidence' (expected exactly 1, got {len(raw_matches)})")
+            elif len(val_matches) == 0:
+                errors.append(f"'{axis}:' line inside '## Evidence' must have a nonblank verdict on the same line")
 
-        if not TICKET_PATTERN.search(evidence_text) and not TICKET_PATTERN.search(sections.get("Summary", "")):
+        # Never treat the mandatory Spec:/Standards: verdict lines as a ticket/source pointer.
+        non_verdict_evidence = "\n".join(
+            ln for ln in evidence_text.splitlines()
+            if not re.match(r"^(?:Standards|Spec):", ln)
+        )
+        summary_text = sections.get("Summary", "")
+        if not TICKET_PATTERN.search(summary_text) and not TICKET_PATTERN.search(non_verdict_evidence):
             errors.append("missing ticket/issue pointer or explicit workflow-skip note")
 
     if vcs == "p4":
         risk_text = sections.get("Submit Risk", "")
-        if risk_text:
-            for key in ("Reversibility", "Impact"):
-                if not re.search(rf"(?i)\b{key}\b", risk_text):
-                    errors.append(f"p4 '## Submit Risk' must cover '{key}'")
+        for key in ("Reversibility", "Impact"):
+            if not re.search(rf"(?i)\b{key}\b", risk_text):
+                errors.append(f"p4 '## Submit Risk' must cover '{key}'")
     else:
         danger_text = sections.get("Merge Danger", "")
-        if danger_text:
-            for key in ("Door", "Blast Radius"):
-                if not re.search(rf"(?i)\b{key}\b", danger_text):
-                    errors.append(f"git '## Merge Danger' must cover '{key}'")
+        for key in ("Door", "Blast Radius"):
+            if not re.search(rf"(?i)\b{key}\b", danger_text):
+                errors.append(f"git '## Merge Danger' must cover '{key}'")
 
     if ledger is not None:
         errors.extend(validate_against_ledger(body, evidence_text, ledger))
@@ -118,23 +138,26 @@ def validate_against_ledger(body, evidence_text, ledger):
     remaining_findings = ledger.get("remaining_findings") or []
 
     for axis in ("Standards", "Spec"):
-        match = AXIS_LINE_PATTERN[axis].search(evidence_text)
-        if not match:
+        matches = list(AXIS_LINE_PATTERN[axis].finditer(evidence_text))
+        if len(matches) != 1:
             continue
-        reported = match.group(1).strip()
-        upper_reported = reported.upper()
+        reported = matches[0].group(1).strip()
+        rep_token = parse_verdict_token(reported)
         expected_verdict = axes.get(axis)
+
+        if rep_token is None:
+            errors.append(f"{axis} verdict '{reported}' must start with a recognized verdict token")
+            continue
+
         if expected_verdict:
-            exp_upper = str(expected_verdict).upper()
-            if exp_upper == "GREEN" and (open_blockers or pin_stale):
-                if "GREEN" in upper_reported:
+            exp_token = parse_verdict_token(str(expected_verdict)) or str(expected_verdict).upper()
+            if exp_token == "GREEN" and (open_blockers or pin_stale):
+                if rep_token == "GREEN":
                     reason = "open blockers" if open_blockers else "stale pin"
                     errors.append(f"{axis} cannot claim GREEN while ledger has {reason}")
-            elif exp_upper not in upper_reported:
-                errors.append(f"{axis} verdict mismatch: ledger has {expected_verdict!r}, body reports {reported!r}")
-            if exp_upper != "GREEN" and re.search(r"\bGREEN\b", upper_reported):
-                errors.append(f"{axis} cannot claim GREEN when ledger verdict is {expected_verdict!r}")
-        elif (open_blockers or pin_stale) and re.search(r"\bGREEN\b", upper_reported):
+            elif rep_token != exp_token:
+                errors.append(f"{axis} verdict mismatch: ledger has {expected_verdict!r}, body reports {rep_token!r}")
+        elif (open_blockers or pin_stale) and rep_token == "GREEN":
             reason = "open blockers" if open_blockers else "stale pin"
             errors.append(f"{axis} cannot claim GREEN while ledger has {reason}")
 
@@ -144,10 +167,19 @@ def validate_against_ledger(body, evidence_text, ledger):
             if b_id and b_id not in body:
                 errors.append(f"open blocker '{b_id}' from ledger is not disclosed in description")
 
+    body_lines = body.splitlines()
     for finding in remaining_findings:
         fid = finding.get("id") if isinstance(finding, dict) else str(finding)
-        if fid and not re.search(rf"\b{re.escape(str(fid))}\b", body):
+        if not fid:
+            continue
+        id_re = re.compile(rf"\b{re.escape(str(fid))}\b")
+        matching_lines = [ln for ln in body_lines if id_re.search(ln)]
+        if not matching_lines:
             errors.append(f"remaining finding '{fid}' from ledger is not dispositioned in description")
+        elif not any(DISPOSITION_PATTERN.search(ln) for ln in matching_lines):
+            errors.append(
+                f"remaining finding '{fid}' appears in description without an explicit ACCEPTED/DEFERRED disposition"
+            )
 
     return errors
 

@@ -308,6 +308,52 @@ class DescriptionValidatorTests(unittest.TestCase):
         self.assertTrue(any("Q1" in e for e in errors))
         self.assertTrue(any("W2" in e for e in errors))
 
+    def test_rejects_blank_axis_newline_and_duplicate_axis(self):
+        body = (
+            "## Summary\nTicket: #11.\n\n"
+            "## Evidence\nStandards:\nSpec: GREEN\nSpec: BLOCKING Q1\n\n"
+            "## Merge Danger\nDoor: two-way\nBlast Radius: low\n"
+        )
+        errors = self.tool.validate_description("git", body, ledger={"axes": {"Standards": "GREEN", "Spec": "GREEN"}})
+        self.assertTrue(any("Standards:" in e and "same line" in e for e in errors))
+        self.assertTrue(any("duplicate 'Spec:'" in e for e in errors))
+
+    def test_rejects_verdict_only_description_without_ticket_pointer(self):
+        body = (
+            "## Summary\nNo source reference here.\n\n"
+            "## Evidence\nStandards: GREEN\nSpec: GREEN\n\n"
+            "## Merge Danger\nDoor: two-way\nBlast Radius: low\n"
+        )
+        errors = self.tool.validate_description("git", body)
+        self.assertTrue(any("missing ticket/issue pointer" in e for e in errors))
+
+    def test_accepts_workflow_skipped_syntax(self):
+        body = (
+            "## Summary\nWorkflow: skipped (docs cleanup)\n\n"
+            "## Evidence\nStandards: GREEN\nSpec: SKIPPED\n\n"
+            "## Merge Danger\nDoor: two-way\nBlast Radius: low\n"
+        )
+        self.assertEqual(self.tool.validate_description("git", body), [])
+
+    def test_rejects_empty_risk_sections(self):
+        git_body = "## Summary\nTicket: #5.\n\n## Evidence\nStandards: GREEN\nSpec: GREEN\n\n## Merge Danger\n"
+        p4_body = "[Core][Fix] Test\n\n## Summary\nTicket: #5.\n\n## Evidence\nStandards: GREEN\nSpec: GREEN\n\n## Submit Risk\n"
+        self.assertTrue(any("Door" in e for e in self.tool.validate_description("git", git_body)))
+        self.assertTrue(any("Reversibility" in e for e in self.tool.validate_description("p4", p4_body)))
+
+    def test_rejects_unaccepted_finding_mention_and_duplicate_conflict(self):
+        body = (
+            "## Summary\nTicket: #7.\n\n"
+            "## Evidence\nStandards: WARNING W1 pending\nSpec: GREEN\n\n"
+            "## Merge Danger\nDoor: two-way\nBlast Radius: low\n"
+        )
+        ledger = {
+            "axes": {"Standards": "WARNING", "Spec": "GREEN"},
+            "remaining_findings": [{"id": "W1", "severity": "WARNING"}],
+        }
+        errors = self.tool.validate_description("git", body, ledger=ledger)
+        self.assertTrue(any("ACCEPTED/DEFERRED" in e for e in errors))
+
     def test_cli_exit_codes(self):
         with tempfile.TemporaryDirectory() as tmp:
             body_path = Path(tmp) / "pr.md"
@@ -354,6 +400,43 @@ class WeeklyReportValidatorTests(unittest.TestCase):
         self.assertTrue(any("PR-99" in e for e in errors))
         self.assertTrue(any("gpt-6.3-astra" in e for e in errors))
         self.assertTrue(any("--no-tokens" in e for e in errors))
+        self.assertTrue(any("exactly 3" in e for e in errors))
+
+    def test_collector_shaped_p4_and_git_invented_ids_rejected(self):
+        p4_work = {"meta": {"complete": True}, "counts": {"completed": 1, "completed_ids_returned": 1}, "completed": [{"id": "1970"}]}
+        p4_report = "## Major Work Completed\n### Engine\n- CL 1970: Real change\n- CL 1971: Fabricated change\n"
+        p4_errors = self.tool.validate_weekly_report(p4_work, p4_report)
+        self.assertTrue(any("1971" in e for e in p4_errors), p4_errors)
+
+        git_work = {"meta": {"complete": True}, "counts": {"completed": 1, "completed_ids_returned": 1}, "completed": [{"id": "abc1234"}]}
+        git_report = "## Major Work Completed\n### Deployment\n- abc1234: Real commit\n- deadbee: Fabricated commit\n"
+        git_errors = self.tool.validate_weekly_report(git_work, git_report)
+        self.assertTrue(any("deadbee" in e for e in git_errors), git_errors)
+
+    def test_nested_workstream_headings_keep_completed_ids_in_scope(self):
+        work = {"meta": {"complete": True}, "counts": {"completed": 1, "completed_ids_returned": 1}, "completed": [{"id": "abc1234"}]}
+        report = "## Major Work Completed\n### Deployment\n- abc1234: Shipped cleanly\n\n## Next\n- Continue rollout\n"
+        self.assertEqual(self.tool.validate_weekly_report(work, report), [])
+
+    def test_rejects_missing_meta_mismatched_counts_and_versioned_codename(self):
+        work = {"counts": {"completed": 1, "completed_ids_returned": 2}, "completed": [{"id": "1970"}]}
+        report = "## Completed\n- CL 1970: ok via gemini-4-neon-high\n"
+        errors = self.tool.validate_weekly_report(work, report)
+        self.assertTrue(any("meta.complete" in e for e in errors))
+        self.assertTrue(any("completed_ids_returned" in e for e in errors))
+        self.assertTrue(any("gemini-4-neon-high" in e for e in errors))
+
+    def test_shipped_template_no_tokens_no_save_and_blockquote_takeaways(self):
+        work = {"meta": {"complete": True}, "counts": {"completed": 0, "completed_ids_returned": 0}, "completed": []}
+        report = (
+            "## AI Compute\n| Cache Hit | Est. API-Equiv |\n\n"
+            "Local Archive: saved locally\n\n"
+            "> **Key Takeaways**\n"
+            "> - Only one bullet\n"
+        )
+        errors = self.tool.validate_weekly_report(work, report, no_tokens=True, no_save=True)
+        self.assertTrue(any("--no-tokens" in e for e in errors))
+        self.assertTrue(any("--no-save" in e for e in errors))
         self.assertTrue(any("exactly 3" in e for e in errors))
 
 

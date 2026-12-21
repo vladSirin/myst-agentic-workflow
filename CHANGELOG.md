@@ -87,7 +87,7 @@ MINOR: behavior changes to the local review-and-submit process.
 Released from main at 89a5dc1743ce4fa852b488f64e84f4257ced3508 after local
 preview acceptance. PR #109 is excluded. See the
 [published release](https://github.com/vladSirin/myst-agentic-workflow/releases/tag/v5.5.0)
-and [current status](docs/upstream-release-candidate-2026-10-09.md#current-status).
+and the release candidate status recorded in commit `59d2a90`.
 
 MINOR: new/retired skills and behavior changes through plugin updates.
 Copy cleanup is inherent to the existing copy-install model. This refresh
@@ -119,8 +119,8 @@ requires no consumer glossary rename or install-channel change.
   plugin changes; Git marketplace upgrade is a separate route.
 - All individual skill changes and retirement are owner-verified. Combined
   evidence is in the dated
-  [acceptance report](docs/upstream-release-acceptance-2026-10-09.md); the
-  [current release status](docs/upstream-release-candidate-2026-10-09.md#current-status)
+  acceptance report in commit `59d2a90`. The
+  release candidate status in commit `59d2a90`
   records completed integration and remaining checks. Claude model
   runtime stays deferred by the owner. Full cross-host acceptance remains
   unverified.

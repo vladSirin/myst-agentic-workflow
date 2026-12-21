@@ -26,7 +26,22 @@ $manifests = @(
 # CHANGELOG section gate first: tag it or don't bump it, and release.yml now
 # hard-fails on a missing section -- catch that here, before anything is edited.
 $changelog = Join-Path $repo 'CHANGELOG.md'
-$found = Select-String -Path $changelog -Pattern ('^## \[' + [regex]::Escape($Version) + '\]') -Quiet
+$escaped = [regex]::Escape($Version)
+$section = "^## \[$escaped\]"
+if ($Commit) {
+    try {
+        $headChangelog = git -C $repo show "HEAD:CHANGELOG.md" 2>$null
+        $inHead = $LASTEXITCODE -eq 0 -and ($headChangelog -match $section)
+    } catch {
+        # Windows PowerShell 5.1 can throw on redirected Git stderr.
+        $inHead = $false
+    }
+    if (-not $inHead) {
+        Write-Error "Could not verify '## [$Version]' in HEAD:CHANGELOG.md. Commit CHANGELOG.md before running bump.ps1 -Commit."
+        exit 1
+    }
+}
+$found = Select-String -Path $changelog -Pattern $section -Quiet
 if (-not $found) {
     Write-Error "CHANGELOG.md has no '## [$Version]' section. Write it first."
     exit 1

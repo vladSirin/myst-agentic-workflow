@@ -52,8 +52,10 @@ waiting for a human and moves on.
 > value.** An agent that believes a ticket is mislabeled says so and stops; it never rewrites the
 > field and proceeds. Not just `ready-for-agent`: every gate matches the *current* string and
 > nothing records the previous one, so setting `claimed` silences them all and leaves no trace.
-> Otherwise the label is self-granting — an agent that can award itself a workable state can then
-> submit under a goal-mode authorization in the same run.
+> Otherwise an agent could grant itself permission to start work by changing the label.
+> Publication always requires explicit human approval for each changeset. In `/goal` mode, the agent
+> prepares everything up to publication and stops for approval unless the user explicitly
+> pre-authorized that exact changeset.
 
 Use `ready-for-agent` when the expected behavior is agreed and an agent can implement the
 ticket without another human decision. Record any later human acceptance check in the ticket.
