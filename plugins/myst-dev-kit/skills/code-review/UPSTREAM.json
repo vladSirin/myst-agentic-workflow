@@ -4,11 +4,11 @@
   "root": "references/upstream",
   "source": {
     "url": "https://github.com/mattpocock/skills",
-    "revision": "d1478fcb140db0b93c0c8df17bcfd311844749d0",
+    "revision": "6634aff3416b6cd9cc6ac825ab68349096ff35eb",
     "subtree": "skills/engineering/code-review"
   },
   "files": {
-    "SKILL.md": "9c921a8d88138a41401d8897ca1bb852088ab1b7b605cdd04edc13e3e8aab6dd",
+    "SKILL.md": "a3f74e069e9f8fc81fd11471dd16f4002f81bd7abb84c4879a4461b5f17bba81",
     "agents/openai.yaml": "8229ca854e11dc8e6aef2131ee03f31fb1561cf905fab9ccc325180cf3331352"
   },
   "dependencies": [

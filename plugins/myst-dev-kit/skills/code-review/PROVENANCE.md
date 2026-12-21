@@ -4,8 +4,9 @@ The review method is from [Matt Pocock's skills](https://github.com/mattpocock/s
 [UPSTREAM.json](UPSTREAM.json) records the approved pin, complete original names
 and hashes, and agentic-workflow copy dependency.
 
-Matt's v1.3.2 procedure starts both reviewers together in fresh contexts,
-requires a search for repository standards, and uses the supplied tracker.
+Matt's pinned procedure starts both reviewers together in fresh contexts,
+covers uncommitted and untracked work, drops the 400-word cap on subagent
+reports, requires a search for repository standards, and uses the supplied tracker.
 Myst records completion per axis and routes fixes back to the original reviewer
 by default, with a conditional stateless headless reassessment exception and
 pending fallback defined in SKILL.md.

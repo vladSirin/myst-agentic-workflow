@@ -17,3 +17,4 @@ Follow [upstream implement-spec](references/upstream/UPSTREAM.md) with the proje
 tracker and agreed TDD seams. Resolve upstream `SKILL.md` links to `UPSTREAM.md`.
 Route final review through review-and-submit. For multiple changesets, apply
 changelist-verification. Leave human-only tickets to their owners.
+Follow review-and-submit's human-approval gate before any external PR or tracker publication action (rewriting a live PR body, posting review comments, marking a PR ready for review, or closing remote tickets).
