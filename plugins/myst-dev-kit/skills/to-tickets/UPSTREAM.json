@@ -4,11 +4,11 @@
   "root": "references/upstream",
   "source": {
     "url": "https://github.com/mattpocock/skills",
-    "revision": "6fd947921b935b7e1e69293a200400f0fdd5c15f",
+    "revision": "6634aff3416b6cd9cc6ac825ab68349096ff35eb",
     "subtree": "skills/engineering/to-tickets"
   },
   "files": {
-    "SKILL.md": "56ec23c5b2782785d4e65bff9e315b6d3aeb4ef977c174a219e99489fada1995",
+    "SKILL.md": "d952e2e773ace0bf72e06356d37e375f06e7e89c6071668699b3f6dffb3543c1",
     "agents/openai.yaml": "21bc6215fffcd7614e9f772bb1760e87cc5fc7dcc707e7d282bc9414267a6090"
   },
   "dependencies": [

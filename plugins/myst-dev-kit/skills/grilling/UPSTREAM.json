@@ -4,11 +4,11 @@
   "root": "references/upstream",
   "source": {
     "url": "https://github.com/mattpocock/skills",
-    "revision": "d1478fcb140db0b93c0c8df17bcfd311844749d0",
+    "revision": "6634aff3416b6cd9cc6ac825ab68349096ff35eb",
     "subtree": "skills/productivity/grilling"
   },
   "files": {
-    "SKILL.md": "a146842ed93ca43d833550fa9adf02e58cb63c83fea9d4b4522995b82242d4e2",
+    "SKILL.md": "f0596f6b01bf15857a2f237f1243cb70e38663d6bf44f13955c83fb0263ca5bb",
     "agents/openai.yaml": "1411d7df7d99b7e621a1ff8283c8133cc2464be63d064e52d8ce169c6800ee9b"
   },
   "dependencies": [

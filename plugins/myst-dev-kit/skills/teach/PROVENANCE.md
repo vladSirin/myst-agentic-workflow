@@ -1,10 +1,10 @@
 # Teach provenance
 
-The complete teaching method and all four format companions are from
+The complete teaching method and all three format companions are from
 [Matt Pocock's skills](https://github.com/mattpocock/skills) at the approved pin
-in [UPSTREAM.json](UPSTREAM.json). All six files stay byte-for-byte intact under
-references/upstream. Only SKILL.md maps to UPSTREAM.md under ADR-0009. The former
-entry and four companions exactly match this source; there is no method delta.
+in [UPSTREAM.json](UPSTREAM.json). All five files stay byte-for-byte intact under
+references/upstream. Only SKILL.md maps to UPSTREAM.md under ADR-0009. The packaged
+entry and three companions exactly match the pinned source.
 Previously omitted Codex metadata is included.
 
 Myst owns the public entry, public metadata, source record, and this note.

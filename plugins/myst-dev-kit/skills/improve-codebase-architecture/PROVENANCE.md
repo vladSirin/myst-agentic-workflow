@@ -9,8 +9,8 @@ SKILL.md alone is packaged as UPSTREAM.md under ADR-0009. HTML-REPORT.md and
 agents/openai.yaml retain their original relative names. The old root report
 guide moves beside the raw source after a byte comparison.
 
-Matt's v1.3.2 starts the architecture explorer with fresh context. The
-report guide and source host metadata match the previous pin.
+Matt's method at the revision pinned in UPSTREAM.json starts the architecture explorer with fresh context. The
+source host metadata (agents/openai.yaml) matches the previous pin.
 
 The public entry, public host metadata, source record, and this note belong to
 Myst. The trigger and user-only invocation remain unchanged; public metadata omits display_name to use
