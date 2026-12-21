@@ -2,7 +2,10 @@
 
 The complete skill comes from [Matt Pocock's skills](https://github.com/mattpocock/skills).
 [UPSTREAM.json](UPSTREAM.json) records the approved pin, original paths, hashes,
-and Myst copy dependencies. Matt's v1.3.2 source adds the fresh-context rule for every subagent.
+and Myst copy dependencies. Matt's pinned revision delegates all hands-on work,
+including debugging and final review fixes, to subagents with fresh contexts.
+Step 8 now rewrites the draft PR body, preserves closing references, and posts
+the review reports as comments before marking the PR ready for review.
 Both selected files remain intact under references/upstream. Only SKILL.md maps
 to UPSTREAM.md under ADR-0009. Public host metadata omits display_name to use
 Codex default labels; its other upstream fields are unchanged.
@@ -12,6 +15,9 @@ The entry adds target-VCS eligibility, project/tracker/vocabulary selection,
 explicit Myst dependency identity, existing changeset/human-ticket rules, and
 review/publication routing. It preserves upstream task graph, worker/worktree,
 merger, integration and cleanup behavior. User-only invocation remains intact.
+The local wrapper enforces review-and-submit's human-approval gate before
+external PR or tracker publication actions (rewriting a live PR body, posting
+review comments, marking a PR ready for review, or closing remote tickets).
 No Perforce counterpart, task-to-changeset mapping procedure, TDD question relay,
 or speculative scheduler is added. P4 targets never execute this upstream method.
 
