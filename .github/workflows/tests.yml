@@ -2,7 +2,7 @@ name: tests
 
 # WHY THIS EXISTS
 #
-# The repo is a skills library - mostly Markdown plus two PowerShell scripts.
+# The repo is a skills library - mostly Markdown plus three PowerShell scripts.
 # Its failure modes are (a) a .ps1 that breaks under Windows PowerShell 5.1 or
 # carries non-ASCII bytes (5.1 assumes ANSI for BOM-less source), and (b) dead
 # references and drifted manifests, which no test suite exists to catch once
