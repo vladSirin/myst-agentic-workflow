@@ -176,12 +176,19 @@ def validate_against_ledger(body, evidence_text, ledger):
             if b_id and b_id not in body:
                 errors.append(f"open blocker '{b_id}' from ledger is not disclosed in description")
 
+    all_fids = [
+        str(f.get("id") if isinstance(f, dict) else f)
+        for f in remaining_findings
+        if (f.get("id") if isinstance(f, dict) else f)
+    ]
     body_lines = body.splitlines()
-    for finding in remaining_findings:
-        fid = finding.get("id") if isinstance(finding, dict) else str(finding)
-        if not fid:
-            continue
-        id_re = re.compile(rf"\b{re.escape(str(fid))}\b")
+    for fid in all_fids:
+        id_re = re.compile(rf"\b{re.escape(fid)}\b")
+        other_fids = [o for o in all_fids if o != fid]
+        other_re = (
+            re.compile(r"\b(?:" + "|".join(re.escape(o) for o in sorted(other_fids, key=len, reverse=True)) + r")\b")
+            if other_fids else None
+        )
         matching_clauses = []
         for ln in body_lines:
             if not id_re.search(ln):
@@ -190,10 +197,15 @@ def validate_against_ledger(body, evidence_text, ledger):
                 m = id_re.search(clause)
                 if not m:
                     continue
-                # If another finding ID appears later in the same clause, slice before it.
-                tail = clause[m.end():]
-                next_fid = FINDING_ID_TOKEN.search(tail)
-                scoped = clause[m.start():m.end() + next_fid.start()] if next_fid else clause[m.start():]
+                left = 0
+                right = len(clause)
+                if other_re:
+                    for om in other_re.finditer(clause):
+                        if om.end() <= m.start():
+                            left = max(left, om.end())
+                        elif om.start() >= m.end():
+                            right = min(right, om.start())
+                scoped = clause[left:right]
                 matching_clauses.append(scoped)
         if not matching_clauses:
             errors.append(f"remaining finding '{fid}' from ledger is not dispositioned in description")

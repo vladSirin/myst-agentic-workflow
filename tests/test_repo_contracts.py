@@ -388,6 +388,27 @@ class DescriptionValidatorTests(unittest.TestCase):
         )
         self.assertEqual(self.tool.validate_description("git", valid, ledger=ledger), [])
 
+        prefix = (
+            "## Summary\nTicket: #9.\n\n"
+            "## Evidence\nStandards: WARNING\nACCEPTED: W1, DEFERRED: W2\nSpec: GREEN\n\n"
+            "## Merge Danger\nDoor: two-way\nBlast Radius: low\n"
+        )
+        self.assertEqual(self.tool.validate_description("git", prefix, ledger=ledger), [])
+
+        tech_id = (
+            "## Summary\nTicket: #9.\n\n"
+            "## Evidence\nStandards: WARNING W1 UE5 issue fixed, W2 DEFERRED\nSpec: GREEN\n\n"
+            "## Merge Danger\nDoor: two-way\nBlast Radius: low\n"
+        )
+        self.assertEqual(self.tool.validate_description("git", tech_id, ledger=ledger), [])
+
+        comma_less = (
+            "## Summary\nTicket: #9.\n\n"
+            "## Evidence\nStandards: WARNING W1 pending W2 fixed\nSpec: GREEN\n\n"
+            "## Merge Danger\nDoor: two-way\nBlast Radius: low\n"
+        )
+        self.assertTrue(any("W1" in e for e in self.tool.validate_description("git", comma_less, ledger=ledger)))
+
     def test_cli_exit_codes(self):
         with tempfile.TemporaryDirectory() as tmp:
             body_path = Path(tmp) / "pr.md"
@@ -479,7 +500,7 @@ class WeeklyReportValidatorTests(unittest.TestCase):
         missing_returned = {"meta": {"complete": True}, "counts": {"completed": 1}, "completed": [{"id": "1970"}]}
         self.assertTrue(any("completed_ids_returned" in e for e in self.tool.validate_weekly_report(missing_returned, "## Completed\n- CL 1970: ok\n")))
         malformed_entry = {"meta": {"complete": True}, "counts": {"completed": 1, "completed_ids_returned": 1}, "completed": [{}]}
-        self.assertTrue(any("missing a non-empty 'id'" in e for e in self.tool.validate_weekly_report(malformed_entry, "## Completed\n")))
+        self.assertTrue(any("missing a non-empty string 'id'" in e for e in self.tool.validate_weekly_report(malformed_entry, "## Completed\n")))
 
     def test_grouped_cls_bare_bullets_http_404_zero_week_and_uppercase_hash(self):
         work = {"meta": {"complete": True}, "counts": {"completed": 1, "completed_ids_returned": 1}, "completed": [{"id": "1970"}]}
@@ -493,6 +514,16 @@ class WeeklyReportValidatorTests(unittest.TestCase):
 
         git_work = {"meta": {"complete": True}, "counts": {"completed": 1, "completed_ids_returned": 1}, "completed": [{"id": "abc1234"}]}
         self.assertTrue(any("ABCDEF1" in e for e in self.tool.validate_weekly_report(git_work, "## Completed\n- abc1234: Real\n- ABCDEF1: Fake\n")))
+        self.assertEqual(self.tool.validate_weekly_report(git_work, "## Completed\n- ABC1234: Fix issue #42\n"), [])
+
+    def test_non_string_id_cl_hash_and_backticked_cl(self):
+        int_work = {"meta": {"complete": True}, "counts": {"completed": 1, "completed_ids_returned": 1}, "completed": [{"id": 1970}]}
+        self.assertTrue(any("string 'id'" in e for e in self.tool.validate_weekly_report(int_work, "## Completed\n- CL 1970: real\n")))
+
+        p4_work = {"meta": {"complete": True}, "counts": {"completed": 1, "completed_ids_returned": 1}, "completed": [{"id": "1970"}]}
+        self.assertEqual(self.tool.validate_weekly_report(p4_work, "## Completed\n- CL #1970: real\n"), [])
+        self.assertTrue(any("1971" in e for e in self.tool.validate_weekly_report(p4_work, "## Completed\n- CL 1970: real\n- CL `1971`: invented\n")))
+        self.assertTrue(any("1971" in e for e in self.tool.validate_weekly_report(p4_work, "## Completed\n- CL 1970: related CL `1971`\n")))
 
 
 if __name__ == "__main__":

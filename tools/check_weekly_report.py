@@ -38,10 +38,10 @@ def extract_completed_ids(work):
     for idx, item in enumerate(raw_completed):
         if isinstance(item, dict):
             raw = item.get("id")
-            if raw is not None and str(raw).strip():
-                ids.append(str(raw).strip())
+            if isinstance(raw, str) and raw.strip():
+                ids.append(raw.strip())
             else:
-                errors.append(f"work.completed[{idx}] is missing a non-empty 'id'")
+                errors.append(f"work.completed[{idx}] is missing a non-empty string 'id'")
         elif isinstance(item, str) and item.strip():
             ids.append(item.strip())
         else:
@@ -94,18 +94,29 @@ def detect_invented_ids(completed_section, expected_set):
     numeric_expected = {eid for eid in expected_set if eid.isdigit()}
     hex_expected = {eid.lower() for eid in expected_set if re.match(r"^[0-9a-f]{7,40}$", eid, re.IGNORECASE)}
 
-    # 1. Prefixed IDs (PR-10, CL-1970, #42)
-    for m in re.finditer(r"(?<!\w)(?:PR-\d+|CL-\d+|#\d+)(?!\w)", completed_section, re.IGNORECASE):
+    # 1. Prefixed IDs (PR-10, CL-1970, and standalone #42 only when #N is collected or at item start)
+    for m in re.finditer(r"(?<!\w)(?:PR-\d+|CL-\d+)(?!\w)", completed_section, re.IGNORECASE):
         token = m.group(0)
         up = token.upper()
         if up not in prefixed_expected:
-            # Also allow CL-1970 when collector emitted bare "1970"
             cl_num = re.match(r"^CL-(\d+)$", up)
             if not (cl_num and cl_num.group(1) in numeric_expected):
                 extra.add(token)
 
-    # 2. Singular & grouped Perforce CL references (e.g. "CL 1970", "CLs 1970, 1971", "CL 1970, CL 1971")
-    for m in re.finditer(r"(?i)\bCLs?[ \t#:-]*(\d{3,}(?:[ \t]*,[ \t]*(?:CL[ \t#:-]*)?\d{3,})*)", completed_section):
+    has_hash_expected = any(e.startswith("#") for e in prefixed_expected)
+    for m in re.finditer(r"(?<!\w)#(\d+)(?!\w)", completed_section):
+        token = f"#{m.group(1)}"
+        # Never treat "CL #1970" as a standalone "#1970" invented ID.
+        before = completed_section[max(0, m.start() - 10):m.start()]
+        if re.search(r"(?i)\bCLs?[ \t:-]+$", before):
+            continue
+        at_item_start = bool(re.search(r"(?:^|\n)[ \t]*(?:[-*]|\|)[ \t]*`?$", completed_section[max(0, m.start() - 16):m.start()]))
+        if has_hash_expected or at_item_start:
+            if token.upper() not in prefixed_expected:
+                extra.add(token)
+
+    # 2. Singular & grouped Perforce CL references (including backticked numbers: CL `1971`, CLs 1970, 1971)
+    for m in re.finditer(r"(?i)\bCLs?[ \t#:-]*(`?\d{3,}`?(?:[ \t]*,[ \t]*(?:CL[ \t#:-]*)?`?\d{3,}`?)*)", completed_section):
         for num in re.findall(r"\d{3,}", m.group(1)):
             if num not in numeric_expected and f"CL-{num}" not in prefixed_expected:
                 extra.add(f"CL {num}")
@@ -179,10 +190,11 @@ def validate_weekly_report(work, report, usage=None, no_tokens=False, no_save=Fa
     )
     if expected_set:
         scan_text = completed_section if completed_section is not None else report
-        missing = sorted(
-            eid for eid in expected_set
-            if not re.search(rf"(?<![0-9a-zA-Z]){re.escape(eid)}(?![0-9a-zA-Z])", scan_text)
-        )
+        missing = []
+        for eid in sorted(expected_set):
+            flags = re.IGNORECASE if re.match(r"^[0-9a-f]{7,40}$", eid, re.IGNORECASE) else 0
+            if not re.search(rf"(?<![0-9a-zA-Z]){re.escape(eid)}(?![0-9a-zA-Z])", scan_text, flags):
+                missing.append(eid)
         if missing:
             errors.append(f"missing completed IDs in report: {missing}")
 
