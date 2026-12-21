@@ -103,20 +103,24 @@ def detect_invented_ids(completed_section, expected_set):
             if not (cl_num and cl_num.group(1) in numeric_expected):
                 extra.add(token)
 
+    # Normalize Markdown links and emphasis for item-start ID checks (preserves line structure).
+    norm_section = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", completed_section)
+    norm_section = re.sub(r"[*_`]+", "", norm_section)
+
     has_hash_expected = any(e.startswith("#") for e in prefixed_expected)
-    for m in re.finditer(r"(?<!\w)#(\d+)(?!\w)", completed_section):
+    for m in re.finditer(r"(?<!\w)#(\d+)(?!\w)", norm_section):
         token = f"#{m.group(1)}"
-        # Never treat "CL #1970" as a standalone "#1970" invented ID.
-        before = completed_section[max(0, m.start() - 10):m.start()]
+        # Never treat "CL #1970" or "CLs #1970, #1971" as a standalone "#N" invented ID.
+        before = norm_section[max(0, m.start() - 10):m.start()]
         if re.search(r"(?i)\bCLs?[ \t:-]+$", before):
             continue
-        at_item_start = bool(re.search(r"(?:^|\n)[ \t]*(?:[-*]|\|)[ \t]*`?$", completed_section[max(0, m.start() - 16):m.start()]))
+        at_item_start = bool(re.search(r"(?:^|\n)[ \t]*(?:[-*+]|\|)[ \t]*$", norm_section[max(0, m.start() - 16):m.start()]))
         if has_hash_expected or at_item_start:
             if token.upper() not in prefixed_expected:
                 extra.add(token)
 
-    # 2. Singular & grouped Perforce CL references (including backticked numbers: CL `1971`, CLs 1970, 1971)
-    for m in re.finditer(r"(?i)\bCLs?[ \t#:-]*(`?\d{3,}`?(?:[ \t]*,[ \t]*(?:CL[ \t#:-]*)?`?\d{3,}`?)*)", completed_section):
+    # 2. Singular & grouped Perforce CL references (supports optional # and backticks: CL `1971`, CLs #1970, #1971)
+    for m in re.finditer(r"(?i)\bCLs?[ \t#:-]*(`?#?\d{3,}`?(?:[ \t]*,[ \t]*(?:CL[ \t#:-]*)?`?#?\d{3,}`?)*)", completed_section):
         for num in re.findall(r"\d{3,}", m.group(1)):
             if num not in numeric_expected and f"CL-{num}" not in prefixed_expected:
                 extra.add(f"CL {num}")

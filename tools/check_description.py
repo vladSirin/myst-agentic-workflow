@@ -181,32 +181,27 @@ def validate_against_ledger(body, evidence_text, ledger):
         for f in remaining_findings
         if (f.get("id") if isinstance(f, dict) else f)
     ]
-    body_lines = body.splitlines()
-    for fid in all_fids:
-        id_re = re.compile(rf"\b{re.escape(fid)}\b")
-        other_fids = [o for o in all_fids if o != fid]
-        other_re = (
-            re.compile(r"\b(?:" + "|".join(re.escape(o) for o in sorted(other_fids, key=len, reverse=True)) + r")\b")
-            if other_fids else None
-        )
-        matching_clauses = []
-        for ln in body_lines:
-            if not id_re.search(ln):
-                continue
-            for clause in re.split(r"[,;|]", ln):
-                m = id_re.search(clause)
-                if not m:
+    all_fid_set = set(all_fids)
+    any_fid_re = (
+        re.compile(r"\b(" + "|".join(re.escape(o) for o in sorted(all_fid_set, key=len, reverse=True)) + r")\b")
+        if all_fid_set else None
+    )
+    scoped_by_fid = {fid: [] for fid in all_fids}
+    if any_fid_re:
+        for ln in body.splitlines():
+            for clause in re.split(r"[.,;|]", ln):
+                matches = list(any_fid_re.finditer(clause))
+                if not matches:
                     continue
-                left = 0
-                right = len(clause)
-                if other_re:
-                    for om in other_re.finditer(clause):
-                        if om.end() <= m.start():
-                            left = max(left, om.end())
-                        elif om.start() >= m.end():
-                            right = min(right, om.start())
-                scoped = clause[left:right]
-                matching_clauses.append(scoped)
+                for idx, m in enumerate(matches):
+                    # First finding in a clause owns any leading prefix (e.g. "ACCEPTED: W1");
+                    # subsequent findings own only [cur.start : next.start] so spans never overlap.
+                    left = 0 if idx == 0 else m.start()
+                    right = matches[idx + 1].start() if idx + 1 < len(matches) else len(clause)
+                    scoped_by_fid[m.group(1)].append(clause[left:right])
+
+    for fid in all_fids:
+        matching_clauses = scoped_by_fid[fid]
         if not matching_clauses:
             errors.append(f"remaining finding '{fid}' from ledger is not dispositioned in description")
         else:

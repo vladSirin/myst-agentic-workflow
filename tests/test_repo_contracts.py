@@ -407,7 +407,18 @@ class DescriptionValidatorTests(unittest.TestCase):
             "## Evidence\nStandards: WARNING W1 pending W2 fixed\nSpec: GREEN\n\n"
             "## Merge Danger\nDoor: two-way\nBlast Radius: low\n"
         )
-        self.assertTrue(any("W1" in e for e in self.tool.validate_description("git", comma_less, ledger=ledger)))
+        cl_errs = self.tool.validate_description("git", comma_less, ledger=ledger)
+        self.assertTrue(any("W1" in e for e in cl_errs))
+        self.assertFalse(any("W2" in e for e in cl_errs))
+
+        sentence_split = (
+            "## Summary\nTicket: #9.\n\n"
+            "## Evidence\nStandards: WARNING W1 fixed. W2 needs follow-up.\nSpec: GREEN\n\n"
+            "## Merge Danger\nDoor: two-way\nBlast Radius: low\n"
+        )
+        ss_errs = self.tool.validate_description("git", sentence_split, ledger=ledger)
+        self.assertFalse(any("W1" in e for e in ss_errs))
+        self.assertTrue(any("W2" in e for e in ss_errs))
 
     def test_cli_exit_codes(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -524,6 +535,16 @@ class WeeklyReportValidatorTests(unittest.TestCase):
         self.assertEqual(self.tool.validate_weekly_report(p4_work, "## Completed\n- CL #1970: real\n"), [])
         self.assertTrue(any("1971" in e for e in self.tool.validate_weekly_report(p4_work, "## Completed\n- CL 1970: real\n- CL `1971`: invented\n")))
         self.assertTrue(any("1971" in e for e in self.tool.validate_weekly_report(p4_work, "## Completed\n- CL 1970: related CL `1971`\n")))
+        self.assertTrue(any("1971" in e for e in self.tool.validate_weekly_report(p4_work, "## Completed\n- CLs #1970, #1971: Release\n")))
+
+        zero_work = {"meta": {"complete": True}, "counts": {"completed": 0, "completed_ids_returned": 0}, "completed": []}
+        for md_case in (
+            "## Completed\n- **#42**: Shipped\n",
+            "## Completed\n+ #42: Shipped\n",
+            "## Completed\n| [#42](https://example.com) | Shipped |\n",
+        ):
+            with self.subTest(md_case=md_case):
+                self.assertTrue(any("#42" in e for e in self.tool.validate_weekly_report(zero_work, md_case)))
 
 
 if __name__ == "__main__":
