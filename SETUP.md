@@ -36,6 +36,64 @@ audit reports non-compliant submits to Feishu `#cl-audit` after the fact.
   Add `--copy` on Windows. OpenCode auto-scans the installed skills.
   OpenCode also reads the project's `AGENTS.md` natively.
 
+## OpenCode invocation configuration
+
+OpenCode does not recognize disable-model-invocation; its
+[documented skill fields and permissions](https://opencode.ai/docs/skills/#write-frontmatter)
+use a separate host policy. To preserve explicit invocation for handoff, merge
+this setting into the project's `opencode.json`, preserving existing settings,
+then start a fresh session:
+
+```json
+{
+  "permission": {
+    "skill": {
+      "handoff": "deny"
+    }
+  }
+}
+```
+
+Invoke `/handoff` explicitly or run `opencode run --command handoff`.
+The setting blocks model skill-tool calls, including those requested by another
+skill, while the explicit command still loads the public wrapper. Both paths
+were tested on 1.18.35. Copying the skill directory leaves
+this permission unset. Configure it in the host.
+
+### Slash-menu suggestions (1.18.35)
+
+OpenCode 1.18.35
+[registers skill commands](https://github.com/anomalyco/opencode/blob/v1.18.35/packages/opencode/src/command/index.ts#L135)
+but [hides them from autocomplete](https://github.com/anomalyco/opencode/blob/v1.18.35/packages/tui/src/component/prompt/autocomplete.tsx#L450).
+Do not treat a missing suggestion as a missing skill or change the upstream
+instructions to fix menu display.
+
+For a visible /handoff suggestion, use an optional
+[custom command](https://opencode.ai/docs/commands/#json). Merge these fields
+into the project's existing `opencode.json`. Replace the path placeholder with
+the absolute path to its installed public Myst entry. Preserve existing settings
+and keep the skill-tool denial for this user-only skill.
+
+```json
+{
+  "permission": {
+    "skill": {
+      "handoff": "deny"
+    }
+  },
+  "command": {
+    "handoff": {
+      "description": "Compact the current conversation into a handoff document.",
+      "template": "Read and follow the public Myst handoff wrapper at <absolute-installed-path>/handoff/SKILL.md. Follow its bundled source instructions for this request: $ARGUMENTS"
+    }
+  }
+}
+```
+
+Start a fresh session and type `/handoff`. The test confirmed that the alias
+and description appeared in the menu. Execution and permission enforcement
+for this custom template remain unverified.
+
 ## Update
 
 - **Claude Code** — two steps, then restart:
@@ -47,7 +105,7 @@ audit reports non-compliant submits to Feishu `#cl-audit` after the fact.
   marketplace registered from a local path, re-run
   `codex plugin add myst-dev-kit@myst` to select its changed plugin, then start
   a new session. The local-path refresh alone left the old cache in the tested
-  CLI; see the [acceptance report](docs/upstream-release-acceptance-2026-10-09.md).
+  CLI.
 - **npx consumers** — re-run the add command at the same selected scope.
   When crossing the upstream refresh boundary, first follow the
   [copy-install cleanup guide](docs/upstream-refresh-install-cleanup.md).

@@ -7,9 +7,8 @@
 # What it touches (and nothing else):
 #   1. Journal guard (runs FIRST): scans the workspace for v4 install journals
 #      (.scratch/*.journal) and staging dirs (*.agentic-stage). Any journal
-#      with committed:false makes the whole run REFUSE (exit 2) -- that state
-#      describes real files and only the v4 tooling or a human can resolve it.
-#      committed:true journals are deleted.
+#      without an explicit boolean committed:true blocks cleanup (exit 2).
+#      Only after all journals pass are they deleted.
 #   2. OpenCode config (~/.config/opencode/opencode.json): removes the
 #      skills.paths entry pointing at the dedicated clone and the dead
 #      agent["myst-dev-kit:*"] disable entries. Strict JSON only -- a config
@@ -75,21 +74,30 @@ if ($root -and (Test-Path $root)) {
     $stages = @(Get-ChildItem -Path $root -Recurse -Filter '*.agentic-stage' -ErrorAction SilentlyContinue)
 
     foreach ($j in $journals) {
-        $data = $null
+        $journal = $null
         try {
             # Real journals carry a UTF-8 BOM; ReadAllText honors it.
-            $data = [IO.File]::ReadAllText($j.FullName) | ConvertFrom-Json
+            $raw = [IO.File]::ReadAllText($j.FullName)
+            $journal = $raw | ConvertFrom-Json
         } catch {
             $refused += ("{0}: does not parse as JSON - resolve by hand" -f $j.FullName)
             continue
         }
-        if ($data.PSObject.Properties['committed'] -and -not $data.committed) {
+        # ConvertFrom-Json can unwrap a single-element array on the pipeline.
+        if (-not ($raw.TrimStart().StartsWith('{') -and
+                  $journal -is [System.Management.Automation.PSCustomObject] -and
+                  $null -ne $journal.PSObject.Properties['committed'] -and
+                  $journal.committed -is [bool])) {
+            $refused += ("{0}: expected a journal object with boolean committed" -f $j.FullName)
+        } elseif ($journal.committed -eq $true) {
+            continue
+        } else {
             $detail = ("{0}: committed:false" -f $j.FullName)
-            if ($data.PSObject.Properties['openedFiles'] -and $data.openedFiles) {
-                $detail += ("`n  openedFiles: " + (@($data.openedFiles) -join ', '))
+            if ($journal.PSObject.Properties['openedFiles'] -and $journal.openedFiles) {
+                $detail += ("`n  openedFiles: " + (@($journal.openedFiles) -join ', '))
             }
-            if ($data.PSObject.Properties['stages'] -and $data.stages) {
-                $detail += ("`n  stages: " + (@($data.stages) -join ', '))
+            if ($journal.PSObject.Properties['stages'] -and $journal.stages) {
+                $detail += ("`n  stages: " + (@($journal.stages) -join ', '))
             }
             $refused += $detail
         }

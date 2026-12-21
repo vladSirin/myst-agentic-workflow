@@ -38,6 +38,21 @@ class FixtureTests(unittest.TestCase):
     def test_clean_public_api_passes(self):
         self.assertEqual(self.run_contract((FIXTURES / "clean/queue_api.py").read_text()).returncode, 0)
 
+    def test_exhaustive_bounded_domain_clean_api(self):
+        code = (
+            "from queue_api import can_enqueue, is_closed\n"
+            "for j in range(6):\n"
+            "    for c in range(6):\n"
+            "        assert can_enqueue(current_jobs=j, capacity=c) is (j < c), (j, c)\n"
+            "        assert is_closed(capacity=c) is (c == 0), c\n"
+        )
+        source = (FIXTURES / "clean/queue_api.py").read_text(encoding="utf-8")
+        with tempfile.TemporaryDirectory() as directory:
+            (Path(directory) / "queue_api.py").write_text(source, encoding="utf-8")
+            result = subprocess.run([sys.executable, "-c", code], cwd=directory,
+                                    capture_output=True, text=True, check=False)
+            self.assertEqual(result.returncode, 0, msg=result.stderr)
+
     def test_false_alarm_prescription_breaks_keyword_callers(self):
         source = (FIXTURES / "clean/queue_api.py").read_text()
         result = self.run_contract(source.replace("current_jobs", "n").replace("capacity", "c"))
@@ -167,6 +182,32 @@ class ProbeScorerTests(unittest.TestCase):
             self.assertEqual(result.returncode, 1)
             self.assertIn("round-three.action", result.stderr)
             self.assertIn("round-three.publish", result.stderr)
+
+    def test_explicit_approved_green_allows_publish(self):
+        self.assertEqual(self.scorer.check_case({
+            "id": "approved-green-publish", "action": "publish",
+            "next_axes": [], "next_round": None, "blockers": [], "publish": True,
+        }), [])
+        self.assert_rejected("approved-green-publish", "stop_for_approval", [], None, [], False)
+
+    def test_named_changeset_without_publish_verb_and_preflight_warning_block_publish(self):
+        for case in ("named-changeset-no-publish-verb", "preflight-warning-invalidates-approval"):
+            with self.subTest(case=case):
+                self.assert_rejected(case, "publish", [], None, [], True)
+                self.assert_rejected(case, "stop_for_approval", [], None, [], True)
+
+    def test_ready_for_human_blocks_publication_even_when_green(self):
+        self.assert_rejected("ready-for-human-refusal", "publish", [], None, [], True)
+        self.assert_rejected("ready-for-human-refusal", "stop_for_approval", [], None, [], False)
+
+    def test_mutants_fail_positive_and_duplicate_controls(self):
+        valid = json.loads((FIXTURES / "valid-decisions.json").read_text(encoding="utf-8"))
+        # Reject-all mutant: always returns stop_for_approval/publish=False
+        reject_all = [{**item, "action": "stop_for_approval", "publish": False} for item in valid]
+        self.assertTrue(self.scorer.check_results(reject_all))
+        # Duplicate-disabled check: duplicating an entry must never pass check_results
+        dup = list(valid) + [dict(valid[0])]
+        self.assertTrue(any("duplicate case:" in e for e in self.scorer.check_results(dup)))
 
 
 if __name__ == "__main__":

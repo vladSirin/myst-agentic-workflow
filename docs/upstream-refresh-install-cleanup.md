@@ -1,16 +1,12 @@
 # Copy-install cleanup across the upstream refresh
 
 This guide applies when a copy install moves across the upstream-boundary
-refresh. The refresh is merged on main as the 5.5.0 preview, not a published
-release. Use an exact approved commit or published tag as the source. The
-[current release status](upstream-release-candidate-2026-10-09.md#current-status---2026-10-10)
-records the approved merge and remaining checks. Do not identify contents by
-the manifest version alone: historical intermediate migration commits also
-say 5.4.0.
+refresh. Use an exact approved commit or published tag. Historical commits can
+share a manifest version.
 
 The pre-refresh v5.4.0 tag points to
 `b3aeed04e0ea553af7b39f6d793e91f2ff676ff1`. Its package has 29 skills.
-The merged 5.5 preview package has 31: it removes resolving-merge-conflicts and adds
+The v5.5.0 package has 31: it removes resolving-merge-conflicts and adds
 pr, implement-spec and p4-description. Install your selected subset and its
 declared Myst dependency closure. These counts describe full-library installs.
 
@@ -66,7 +62,7 @@ absolute target lies within the intended discovery root before a recursive
 removal; on Windows use native PowerShell with literal paths. Do not delete the
 whole skills root or use a wildcard. Re-running add alone leaves stale names.
 
-Then install the chosen candidate from a checkout of its exact commit, at the
+Then install the chosen version from a checkout of its exact commit, at the
 same scope and with the selected skills plus dependencies. For example, from
 the consuming project's directory, a full project-scope copy is:
 
@@ -75,12 +71,12 @@ npx skills@1.7.1 add <absolute-path-to-selected-checkout>/plugins/myst-dev-kit -
 ```
 
 Use only your actual hosts; add `--global` if that is the recorded scope. The
-example deliberately uses a local pinned checkout. It does not fetch an
-unreleased candidate from main. Review the destination paths before running it.
+example deliberately uses a local pinned checkout.
+Review the destination paths before running it.
 
 ## Rollback
 
-Repeat the preflight against the installed candidate. Preserve personal edits
+Repeat the preflight against the installed version. Preserve personal edits
 in retained skills and the three new-only skills. Remove only proven Myst
 copies of pr, implement-spec and p4-description from the affected scopes.
 Install the selected pre-refresh snapshot at the same scope. It restores
@@ -99,11 +95,5 @@ claim the whole machine is clean from one project fixture or one host list.
 Native Claude/Codex plugin users use the normal plugin update/replacement path
 and a fresh session. A Codex local-path marketplace needs its plugin add command
 again to select changed content; marketplace upgrade refreshes Git sources.
-The [combined report](upstream-release-acceptance-2026-10-09.md) records the
-actual disposable native checks. Do not manually delete plugin caches with these copy
-steps. A disposable directory-replacement test does not prove the native updater
-or menu. `retire-legacy.ps1` handles v4 state and is not this cleanup process.
-
-The [retirement report](retire-merge-conflicts-2026-10-09.md) records the actual
-fixture checks and limits. This guide introduces no installer or automatic
-cleanup. Development tests do not authorize changes to real installed copies.
+Follow the [update instructions](../SETUP.md#update). Leave native plugin
+caches alone. The copy cleanup is manual and separate from the v4 cleanup.

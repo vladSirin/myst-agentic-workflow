@@ -107,7 +107,7 @@ Lifecycle states say how far the work has got:
 
 ### 7. Review and submit
 
-For publication (Perforce submit, or git merge/PR), follow the `review-and-submit` skill. Never publish without explicit user approval.
+For publication (Perforce submit, or git merge/PR), follow the `review-and-submit` skill. Before every publication, the user must name the exact changeset and explicitly request publication, submit, push, or merge. Naming it for review, batch approval, and `/goal` mode never grant that authority.
 
 Use the project's feature acceptance rule. If it has none, ask the feature
 owner to confirm acceptance. Keep the spec active through the required checks
@@ -125,6 +125,6 @@ in the PR body.
 ## Guardrails
 
 - Before creating a planning artifact, search the project's `plan_*.md` and `design_*.md` files and active tracker specs for the same scope. Extend an existing active record. Use retired specs as history when investigating earlier decisions.
-- Do not batch multiple changesets without explicit user approval; follow the `changelist-verification` skill.
+- Batch local execution or verification only with explicit user approval; follow the `changelist-verification` skill.
 - Do not modify the game Docs dir's `_Raw/` (where the project defines a protected raw-material area) without the protected-material approval flow.
 - Keep ticket state changes explicit in the issue file's `Status:` line.

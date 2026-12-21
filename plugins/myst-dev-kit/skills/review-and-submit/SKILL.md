@@ -94,8 +94,11 @@ This distinction does not weaken the evidence or re-review gates.
 ## 3. Identify the spec source
 
 In order: the `Ticket:` line; issue references in commit messages; a path the user passed;
-a design or plan doc matching the feature. Nothing found: ask. No spec, or `Workflow:
-skipped`: the Spec axis is skipped and the report says so, never silently.
+a design or plan doc matching the feature.
+Skip Spec review only with explicit user confirmation or an existing
+user-approved `Workflow: skipped (<reason>)` tag for this changeset. If the
+spec is missing and no approved tag exists, ask for the source or confirmation
+before skipping. Record the skip and its reason in the Spec report.
 
 ---
 
@@ -114,7 +117,8 @@ standards sources, smell baseline, and briefs. Deltas:
   out of durable references. If an inline-comment
   tool requires a line position, derive it from the pinned content for that UI
   attachment and keep the stable anchor in its body. Categorize BLOCKING / WARNING /
-  INFO; under 400 words; end with one line `Verdict: GREEN | WARNING | BLOCKING`.
+  INFO. Keep findings concise and structured, with complete causal evidence.
+  End with one line `Verdict: GREEN | WARNING | BLOCKING`.
 - Each BLOCKING finding must meet the evidence gate in Step 5. Include the
   artifact/revision, trigger or violated contract, failure path, and consequence,
   backed by observed command output or a checkable source trace.
@@ -149,11 +153,13 @@ affected axis without waiting for the user. A finding you decline goes in the re
 brief with the reason, and that axis re-runs on it; a BLOCKING re-raised on a finding you
 declined goes to the user as a Step 6 decision, with your reason and the reviewer's,
 never another automatic re-run. Report what was fixed, declined, and why when the round
-ends. **GREEN on the first pass, no fix applied, and the user named this changeset by ID:**
-that is the Step 6 approval; go to Step 7 (a preflight warning in the Submission step still
-re-asks). **Otherwise, WARNING or GREEN alike, any fix applied included:** stop and offer
-the options: submit now; fix and re-review the affected axis; fix named findings only and
-re-review the affected axis; defer. Recommend one and say why.
+ends.
+
+**First-pass GREEN** can carry prior approval into Step 6 only if the user
+named this exact changeset and explicitly requested publication (publish,
+submit, push, or merge). Naming it for review alone grants no approval.
+Any fix, change to the pin, or preflight warning or failure invalidates that
+approval. For GREEN without valid approval or WARNING, stop at Step 6.
 
 ### Evidence before blocker-driven edits
 
@@ -242,9 +248,11 @@ with no BLOCKING finding is the last round: record remaining WARNING and INFO it
 ## 6. Wait for the user's decision
 
 Reached with a GREEN or WARNING aggregate, a repeated declined BLOCKING, or unresolved
-blockers at the round limit (submit is not an option while blockers remain). Unless the
-Step 5 first-pass approval applies, do not act until the user chooses: submit, fix (Step 5,
-re-run the affected axis), named findings only, or defer.
+blockers at the round limit. Never publish with open blockers. Offer
+publication when eligible, fixes with affected-axis review, fixes for
+named findings only, or deferral. Recommend
+one option and explain why. Wait for the user's decision unless Step 5's
+first-pass approval applies.
 
 **No direct submit after fixing a BLOCKER.** Re-run the axis that raised it and present the
 new aggregate here first. Step 5's closed repair list never clears a BLOCKING finding.
@@ -260,29 +268,27 @@ ticket's `Status:`, to any value; an agent that thinks it is mislabeled says so 
 Shipped-but-unverified is a different case: `resolved` plus an `Outstanding:` line, published
 normally.
 
-**Every publish is human-gated unless the run is verifiably in goal mode.** Ticket status
-governs verification, never submit authority. One approval covers one changeset; no batch or
-standing instruction covers a publish.
+**Every publication requires explicit human approval for one changeset.**
+The user must name the exact changeset and explicitly request the action
+(e.g. "publish commit abc1234", "submit 1970", "push branch topic", or
+"merge PR 42"). Perform only that action. A review request, ticket status,
+batch instruction, or standing permission never authorizes publication.
 
-- **The approval** is the user's instruction naming publication for that changeset by ID
-  ("submit 1970", "merge PR 42"). Do not re-ask when the review is GREEN on the first pass,
-  no fix was applied, and no preflight warned.
-- **Re-ask** when: the verdict is not GREEN (WARNING included); a preflight failed or
-  warned; the user never named this ID; the contents grew after they asked; a fix was
-  applied during the run.
-- **Goal mode** is identified only by the harness's own signal: the session-scoped
-  Stop-hook notice in context plus its `goal_status` attachment. Not in your context: you
-  are not in goal mode. Under it, a `ready-for-agent` changeset within the goal's scope may
-  publish once the review passes; unrelated work is parked.
-- **Attended, not goal:** stop and ask, per changeset, unless the approval above applies.
-  **Unattended, not goal:** park the changeset, append `GATED-SHELVED: awaiting human
-  review`, report it, move on. Never publish.
+- Honor pre-authorization only for unchanged first-pass GREEN with no fixes
+  and clean preflight. Ask again after any fix, pin or scope change, WARNING,
+  or preflight warning or failure. Passing a rerun cannot restore old approval.
+- In `/goal` mode, prepare the changeset through evidence and preflight,
+  then stop for human approval unless the user explicitly pre-authorized
+  publication of that exact changeset and the conditions above still hold.
+  Goal mode grants no publication authority. Park unrelated work.
+- Without approval, ask if attended. If unattended, park the changeset,
+  append `GATED-SHELVED: awaiting human review`, report it, and move on.
 
 ---
 
 ## 7. Put verified results in Evidence
 
-After the Step 6 decision, give the selected formatter the pinned scope, final
+Give the selected formatter the pinned scope, final
 axis reports (or confirmed skip), finding dispositions, existing detail references,
 owner acceptance and its limits, and actual preflight results available so far.
 Follow [DESCRIPTION-EVIDENCE.md](DESCRIPTION-EVIDENCE.md). Keep results inside

@@ -47,15 +47,17 @@ $tag = 'v' + $Version
 if ($Commit) {
     git -C $repo add -- $manifests
     if ($LASTEXITCODE -ne 0) { exit 1 }
-    git -C $repo commit -m ("chore: bump to {0}" -f $tag)
+    git -C $repo commit -m "chore: bump version to $Version" -- $manifests
     if ($LASTEXITCODE -ne 0) { exit 1 }
-    git -C $repo tag $tag
+    git -C $repo tag -a "v$Version" -m "Release v$Version"
     if ($LASTEXITCODE -ne 0) { exit 1 }
     Write-Host ("committed and tagged {0}. Push with: git push origin main {0}" -f $tag)
 } else {
     Write-Host 'Manifests updated. To finish:'
-    Write-Host ('  git add plugins/myst-dev-kit/.claude-plugin/plugin.json plugins/myst-dev-kit/.codex-plugin/plugin.json')
-    Write-Host ('  git commit -m "chore: bump to {0}"' -f $tag)
-    Write-Host ('  git tag {0} ; git push origin main {0}' -f $tag)
+    $paths = 'plugins/myst-dev-kit/.claude-plugin/plugin.json plugins/myst-dev-kit/.codex-plugin/plugin.json'
+    Write-Host "  git add -- $paths"
+    Write-Host ('  git commit -m "chore: bump version to {0}" -- {1}' -f $Version, $paths)
+    Write-Host ('  git tag -a "{0}" -m "Release {0}"' -f $tag)
+    Write-Host "  git push origin main $tag"
 }
 exit 0

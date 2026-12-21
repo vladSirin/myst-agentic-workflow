@@ -60,5 +60,8 @@ shared input pin, continued round count, reports, and finding dispositions.
 Historical reports remain unchanged. No test of exact instruction wording or
 Markdown line positions is added.
 
-PR #109 remains an unmerged 5.6.0 preview. The owner authorized its update, not
+At the time of this check, PR #109 was an unmerged 5.6.0 preview. The owner authorized its update, not
 a merge, tag, release, or local plugin refresh in this follow-up.
+
+For the subsequent release, see the [changelog](../CHANGELOG.md) and
+[v5.6 acceptance limits](upstream-source-verification.md#v56-acceptance-limits).

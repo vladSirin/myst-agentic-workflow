@@ -9,8 +9,8 @@
 ADR-0008's ZIP layout fixed duplicate discovery but required archive commands at
 runtime. The owner approved a plain-file pilot, reviewed its Codex and OpenCode
 results, and authorized production implementation. See the
-[research](research-skill-packaging-2026-10-08.md) and
-[pilot evidence](plain-source-pilot-2026-10-08.md). Claude runtime remains deferred.
+research (`research-skill-packaging-2026-10-08.md` at `59d2a90`) and
+pilot evidence (`plain-source-pilot-2026-10-08.md` at `59d2a90`). Claude runtime remains deferred.
 
 ## Decision
 

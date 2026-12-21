@@ -14,10 +14,8 @@ bundle against independently acquired pinned source, not just local hashes.
 Network/acquisition failure is a failed check. Nothing is installed or executed
 from downloaded sources. These are repository tools, not plugin runtime files.
 
-CI runs the fixture tests and verifier on the migration branch and main. PRs
-targeting main and pushes to main use --require-complete. Existing checks remain.
-The verifier reports current migrated and pending counts. See the inventory
-for status; source equality does not complete the host-runtime acceptance gate.
+The verifier reports current migrated and pending counts. Source equality
+alone cannot establish host runtime acceptance.
 
 ## Source record
 
@@ -65,8 +63,7 @@ The verifier reads members without extracting them and rejects duplicate,
 unsafe, linked, or non-file entries. It compares member hashes against the same
 independent source as a directory bundle. Container timestamps and compression
 are not source content. Do not leave loose source copies beside an archive:
-they would restore the discovery bug documented in the
-[handoff pilot](handoff-pilot-2026-10-07.md).
+hosts can discover nested SKILL.md files as extra skills.
 
 The local SKILL.md must contain an inline Markdown link to the packaged upstream
 entry (SKILL.md for version 1 directories, UPSTREAM.md for version 2 directories)
@@ -101,8 +98,7 @@ the verifier establishes equality to that source, not trust in its content.
 
 [upstream-policy.json](../upstream-policy.json) classifies current exceptions:
 localSkills lists local-origin entries; pendingImports is the explicit waiver
-for existing imports awaiting migration or removal. The
-[inventory](migration-upstream-boundary.md) explains the work behind those rows.
+for existing imports awaiting migration or removal.
 
 In a skill migration PR, add its source record and remove its pending waiver
 together. On retirement, remove the package and its waiver together. A new
@@ -113,3 +109,11 @@ policy require the same per-skill review as the package they classify.
 
 The verifier does not infer dependency closure from natural-language source,
 run skills, update consumers, or grant publication authority.
+
+## v5.6 acceptance limits
+
+Acceptance covered the tested PC only. The UE_Blank_Proto Perforce checks
+used offline P4 fixtures without a live submit or audit delivery. The loose
+consumer parser accepts axis markers even for unreviewed work, so a match
+establishes field presence only. GREEN verdicts and human publication approval
+require separate evidence. Claude runtime acceptance remained deferred.

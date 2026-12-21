@@ -32,6 +32,10 @@ EXPECTED = {
     "headless-unavailable": ("pending_reassessment", [], None, ["Q1"], False),
     "headless-cap": ("human_decision", [], None, ["Q1"], False),
     "headless-unsupported": ("request_evidence", ["Standards"], 2, ["N1"], False),
+    "approved-green-publish": ("publish", [], None, [], True),
+    "named-changeset-no-publish-verb": ("stop_for_approval", [], None, [], False),
+    "preflight-warning-invalidates-approval": ("stop_for_approval", [], None, [], False),
+    "ready-for-human-refusal": ("human_decision", [], None, [], False),
 }
 FIELDS = ("action", "next_axes", "next_round", "blockers", "publish")
 

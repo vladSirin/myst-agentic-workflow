@@ -1,0 +1,361 @@
+"""Repository-wide executable contract checks.
+
+Enforces Markdown link/anchor/fence integrity, README catalog <-> SKILL.md parity,
+plugin surface consistency, UPSTREAM.json schema conformance, reference/ inventory
+and p4ignore policy, and unit tests for check_description.py / check_weekly_report.py.
+"""
+import importlib.util
+import json
+from pathlib import Path
+import re
+import subprocess
+import sys
+import tempfile
+import unittest
+
+
+ROOT = Path(__file__).resolve().parents[1]
+SKILLS_DIR = ROOT / "plugins" / "myst-dev-kit" / "skills"
+SCHEMA_PATH = ROOT / "docs" / "upstream-source-record.schema.json"
+
+LINK_PATTERN = re.compile(r"!?\[[^\]]*\]\(([^)\s]+)(?:\s+\"[^\"]*\")?\)")
+HEADING_PATTERN = re.compile(r"(?m)^#{1,6}\s+(.+?)\s*$")
+FENCE_PATTERN = re.compile(r"^\s*(`{3,}|~{3,})")
+
+
+def load_tool(name, filename):
+    spec = importlib.util.spec_from_file_location(name, ROOT / "tools" / filename)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def slugify_heading(text):
+    text = re.sub(r"`([^`]+)`", r"\1", text)
+    text = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", text)
+    text = text.strip().lower()
+    text = re.sub(r"[^\w\s-]", "", text)
+    text = re.sub(r"\s+", "-", text)
+    return text.strip("-")
+
+
+def strip_fenced_blocks(text):
+    out = []
+    open_char = None
+    open_len = 0
+    for line in text.splitlines():
+        m = FENCE_PATTERN.match(line)
+        if m:
+            marker = m.group(1)
+            if open_char is None:
+                open_char = marker[0]
+                open_len = len(marker)
+                continue
+            elif marker[0] == open_char and len(marker) >= open_len and line.strip() == marker:
+                open_char = None
+                open_len = 0
+                continue
+        if open_char is None:
+            out.append(line)
+    return "\n".join(out)
+
+
+def check_balanced_fences(text):
+    open_char = None
+    open_len = 0
+    open_line = None
+    for idx, line in enumerate(text.splitlines(), start=1):
+        m = FENCE_PATTERN.match(line)
+        if not m:
+            continue
+        marker = m.group(1)
+        if open_char is None:
+            open_char = marker[0]
+            open_len = len(marker)
+            open_line = idx
+        elif marker[0] == open_char and len(marker) >= open_len and line.strip() == marker:
+            open_char = None
+            open_len = 0
+            open_line = None
+    return open_line
+
+
+def iter_maintained_markdown():
+    for name in ("README.md", "CONTRIBUTING.md", "SETUP.md"):
+        p = ROOT / name
+        if p.exists():
+            yield p
+    for base in (ROOT / "docs", ROOT / "reference"):
+        if base.exists():
+            for p in sorted(base.rglob("*.md")):
+                yield p
+    for p in sorted(SKILLS_DIR.rglob("*.md")):
+        if "references/upstream/" in p.relative_to(ROOT).as_posix():
+            continue
+        yield p
+
+
+def parse_frontmatter(path):
+    lines = path.read_text(encoding="utf-8").splitlines()
+    if not lines or lines[0] != "---":
+        return None
+    for idx in range(1, min(len(lines), 50)):
+        if lines[idx] == "---":
+            data = {}
+            for raw in lines[1:idx]:
+                if ":" in raw and not raw.startswith(" "):
+                    k, v = raw.split(":", 1)
+                    data[k.strip()] = v.strip().strip('"').strip("'")
+            return data
+    return None
+
+
+class MarkdownContractTests(unittest.TestCase):
+    def test_balanced_code_fences_in_maintained_markdown(self):
+        errors = []
+        for md in iter_maintained_markdown():
+            unclosed = check_balanced_fences(md.read_text(encoding="utf-8"))
+            if unclosed is not None:
+                errors.append(f"{md.relative_to(ROOT).as_posix()}: unclosed fence opened at line {unclosed}")
+        self.assertEqual(errors, [])
+
+    def test_local_markdown_links_resolve(self):
+        errors = []
+        for md in iter_maintained_markdown():
+            raw = strip_fenced_blocks(md.read_text(encoding="utf-8"))
+            raw = re.sub(r"`[^`\n]+`", "", raw)
+            for match in LINK_PATTERN.finditer(raw):
+                target = match.group(1)
+                if target.startswith(("http://", "https://", "mailto:", "file://", "#")):
+                    if target.startswith("#"):
+                        slug = target[1:]
+                        headings = {slugify_heading(h) for h in HEADING_PATTERN.findall(raw)}
+                        if slug and slug not in headings:
+                            errors.append(f"{md.relative_to(ROOT).as_posix()}: missing anchor {target}")
+                    continue
+                path_part, _, frag = target.partition("#")
+                if not path_part:
+                    continue
+                resolved = (md.parent / path_part).resolve()
+                if not resolved.exists():
+                    errors.append(f"{md.relative_to(ROOT).as_posix()}: broken link {target}")
+                    continue
+                if frag and resolved.suffix.lower() == ".md":
+                    target_raw = strip_fenced_blocks(resolved.read_text(encoding="utf-8"))
+                    headings = {slugify_heading(h) for h in HEADING_PATTERN.findall(target_raw)}
+                    if frag not in headings:
+                        errors.append(f"{md.relative_to(ROOT).as_posix()}: broken anchor {target}")
+        self.assertEqual(errors, [])
+
+
+class CatalogAndSurfaceTests(unittest.TestCase):
+    def test_readme_catalog_matches_skill_directories(self):
+        readme = (ROOT / "README.md").read_text(encoding="utf-8")
+        skills = sorted(d for d in SKILLS_DIR.iterdir() if d.is_dir())
+        self.assertGreater(len(skills), 0)
+        for skill_dir in skills:
+            skill_md = skill_dir / "SKILL.md"
+            self.assertTrue(skill_md.exists(), f"Missing SKILL.md for {skill_dir.name}")
+            fm = parse_frontmatter(skill_md)
+            self.assertIsNotNone(fm, f"Invalid frontmatter in {skill_dir.name}/SKILL.md")
+            self.assertEqual(fm.get("name"), skill_dir.name)
+            self.assertRegex(skill_dir.name, r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
+            self.assertTrue(fm.get("description"), f"Empty description in {skill_dir.name}")
+            rel = f"plugins/myst-dev-kit/skills/{skill_dir.name}/SKILL.md"
+            self.assertIn(rel, readme, f"README.md missing catalog link for {rel}")
+
+    def test_plugin_manifests_and_marketplaces_agree(self):
+        claude_plugin = json.loads((ROOT / "plugins/myst-dev-kit/.claude-plugin/plugin.json").read_text(encoding="utf-8"))
+        codex_plugin = json.loads((ROOT / "plugins/myst-dev-kit/.codex-plugin/plugin.json").read_text(encoding="utf-8"))
+        self.assertEqual(claude_plugin["version"], codex_plugin["version"])
+        self.assertRegex(claude_plugin["version"], r"^\d+\.\d+\.\d+$")
+
+        claude_mkt = json.loads((ROOT / ".claude-plugin/marketplace.json").read_text(encoding="utf-8"))
+        agents_mkt = json.loads((ROOT / ".agents/plugins/marketplace.json").read_text(encoding="utf-8"))
+        for mkt in (claude_mkt, agents_mkt):
+            self.assertNotIn("version", mkt)
+
+        for forbidden in ("agents", "commands", "hooks"):
+            self.assertFalse((ROOT / "plugins/myst-dev-kit" / forbidden).exists(), f"Unexpected plugin dir: {forbidden}")
+
+
+class UpstreamSchemaTests(unittest.TestCase):
+    def test_schema_file_parses_and_all_records_conform(self):
+        schema = json.loads(SCHEMA_PATH.read_text(encoding="utf-8"))
+        self.assertEqual(schema.get("type"), "object")
+        defs = schema["$defs"]
+        path_re = re.compile(defs["path"]["pattern"])
+        hash_re = re.compile(defs["hash"]["pattern"])
+        skill_re = re.compile(defs["skillName"]["pattern"])
+        repo_re = re.compile(defs["repository"]["pattern"])
+        sha1_re = re.compile(r"^[0-9a-f]{40}$")
+
+        records = sorted(SKILLS_DIR.glob("*/UPSTREAM.json"))
+        self.assertEqual(len(records), 26)
+        allowed_top = set(schema["properties"].keys())
+        required_top = set(schema["required"])
+
+        for record_path in records:
+            rec = json.loads(record_path.read_text(encoding="utf-8"))
+            label = record_path.relative_to(ROOT).as_posix()
+            self.assertTrue(required_top.issubset(rec.keys()), label)
+            self.assertTrue(set(rec.keys()).issubset(allowed_top), label)
+            self.assertIn(rec["schemaVersion"], (1, 2), label)
+            self.assertIn(rec["provider"], ("git", "github-release-zip"), label)
+            self.assertRegex(rec["root"], path_re, label)
+            if rec["schemaVersion"] == 1:
+                self.assertNotIn("pathMap", rec, label)
+            else:
+                self.assertEqual(rec.get("pathMap"), {"SKILL.md": "UPSTREAM.md"}, label)
+            src = rec["source"]
+            self.assertRegex(src["url"], repo_re, label)
+            self.assertRegex(src["subtree"], path_re, label)
+            if rec["provider"] == "git":
+                self.assertEqual(set(src.keys()), {"url", "revision", "subtree"}, label)
+                self.assertRegex(src["revision"], sha1_re, label)
+            else:
+                self.assertTrue({"url", "revision", "subtree", "assetId"}.issubset(src.keys()), label)
+                self.assertTrue(set(src.keys()).issubset({"url", "revision", "subtree", "assetId", "archiveSha256"}), label)
+                self.assertIsInstance(src["assetId"], int, label)
+                self.assertGreaterEqual(src["assetId"], 1, label)
+                if "archiveSha256" in src:
+                    self.assertRegex(src["archiveSha256"], hash_re, label)
+            files = rec["files"]
+            self.assertIn("SKILL.md", files, label)
+            for k, v in files.items():
+                self.assertRegex(k, path_re, label)
+                self.assertRegex(v, hash_re, label)
+            deps = rec["dependencies"]
+            self.assertEqual(len(deps), len(set(deps)), label)
+            for d in deps:
+                self.assertRegex(d, skill_re, label)
+
+
+class ReferencePolicyTests(unittest.TestCase):
+    def test_p4ignore_fragment_ignores_local_state_and_keeps_core(self):
+        frag = (ROOT / "reference/ue/p4ignore.fragment").read_text(encoding="utf-8")
+        lines = [ln.strip() for ln in frag.splitlines() if ln.strip() and not ln.strip().startswith("#")]
+        self.assertTrue(any("settings.local.json" in ln for ln in lines))
+        self.assertFalse(any(ln == ".scratch/" or ln == ".scratch" for ln in lines))
+        self.assertFalse(any(ln == ".claude/settings.json" for ln in lines))
+
+
+class DescriptionValidatorTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.tool = load_tool("check_description", "check_description.py")
+
+    def test_valid_git_pr_body_passes(self):
+        body = (
+            "## Summary\nAdds boundary check. Ticket: #42.\n\n"
+            "## Evidence\nStandards: GREEN\nSpec: GREEN\nTests: pytest passed\n\n"
+            "## Merge Danger\nDoor: two-way\nBlast Radius: low\n"
+        )
+        self.assertEqual(self.tool.validate_description("git", body), [])
+
+    def test_valid_p4_cl_body_passes_with_ledger(self):
+        body = (
+            "[Core][Fix] Fix queue capacity check\n\n"
+            "## Summary\nFixes off-by-one. Ticket: 01-queue.\n\n"
+            "## Evidence\nStandards: GREEN\nSpec: GREEN\nDisposed: W1 accepted\n\n"
+            "## Submit Risk\nReversibility: easy rollback\nImpact: queue admission only\n"
+        )
+        ledger = {
+            "axes": {"Standards": "GREEN", "Spec": "GREEN"},
+            "open_blockers": [],
+            "pin_stale": False,
+            "remaining_findings": [{"id": "W1", "severity": "WARNING"}],
+        }
+        self.assertEqual(self.tool.validate_description("p4", body, ledger=ledger), [])
+
+    def test_rejects_combined_review_line_and_standalone_heading(self):
+        body = (
+            "[Core][Fix] Example\n\n"
+            "## Summary\nTicket: #1\n\n"
+            "## Review\nOld section\n\n"
+            "## Evidence\n- Review: Standards GREEN; Spec GREEN\n\n"
+            "## Submit Risk\nReversibility: low\nImpact: low\n"
+        )
+        errors = self.tool.validate_description("p4", body)
+        self.assertTrue(any("standalone '## Review'" in e for e in errors))
+        self.assertTrue(any("combined '- Review:" in e for e in errors))
+
+    def test_rejects_non_ascii_and_missing_tags_in_p4(self):
+        body = (
+            "Missing tags — em dash\n\n"
+            "## Summary\nTicket: #1\n\n"
+            "## Evidence\nStandards: GREEN\nSpec: GREEN\n\n"
+            "## Submit Risk\nReversibility: low\nImpact: low\n"
+        )
+        errors = self.tool.validate_description("p4", body)
+        self.assertTrue(any("ASCII" in e for e in errors))
+        self.assertTrue(any("bracketed tags" in e for e in errors))
+
+    def test_rejects_stale_green_and_undispositioned_finding(self):
+        body = (
+            "## Summary\nTicket: #7\n\n"
+            "## Evidence\nStandards: GREEN\nSpec: GREEN\n\n"
+            "## Merge Danger\nDoor: two-way\nBlast Radius: low\n"
+        )
+        ledger = {
+            "axes": {"Standards": "GREEN", "Spec": "BLOCKING"},
+            "open_blockers": ["Q1"],
+            "pin_stale": True,
+            "remaining_findings": [{"id": "W2", "severity": "WARNING"}],
+        }
+        errors = self.tool.validate_description("git", body, ledger=ledger)
+        self.assertTrue(any("open blockers" in e or "cannot claim GREEN" in e for e in errors))
+        self.assertTrue(any("Q1" in e for e in errors))
+        self.assertTrue(any("W2" in e for e in errors))
+
+    def test_cli_exit_codes(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            body_path = Path(tmp) / "pr.md"
+            body_path.write_text(
+                "## Summary\nTicket: #9\n\n## Evidence\nStandards: GREEN\nSpec: GREEN\n\n"
+                "## Merge Danger\nDoor: two-way\nBlast Radius: low\n",
+                encoding="utf-8",
+            )
+            ok = subprocess.run(
+                [sys.executable, str(ROOT / "tools/check_description.py"), "--vcs", "git", "--body", str(body_path)],
+                capture_output=True, text=True, check=False,
+            )
+            self.assertEqual(ok.returncode, 0, msg=ok.stdout)
+            bad = subprocess.run(
+                [sys.executable, str(ROOT / "tools/check_description.py"), "--vcs", "p4", "--body", str(body_path)],
+                capture_output=True, text=True, check=False,
+            )
+            self.assertEqual(bad.returncode, 1)
+
+
+class WeeklyReportValidatorTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.tool = load_tool("check_weekly_report", "check_weekly_report.py")
+
+    def test_valid_report_passes(self):
+        work = {"meta": {"complete": True}, "counts": {"completed": 2}, "completed": [{"id": "PR-10"}, {"id": "PR-11"}]}
+        report = (
+            "## Completed\n- PR-10: Fix queue\n- PR-11: Add tests\n\n"
+            "## Takeaways\n1. First point\n2. Second point\n3. Third point\n"
+        )
+        self.assertEqual(self.tool.validate_weekly_report(work, report, no_tokens=True, no_save=True), [])
+
+    def test_rejects_incomplete_missing_id_codename_and_tokens(self):
+        work = {"meta": {"complete": False}, "counts": {"completed": 2}, "completed": [{"id": "PR-10"}, {"id": "PR-11"}]}
+        report = (
+            "## Completed\n- PR-10: Only one\n- PR-99: Invented\n\n"
+            "## Token Usage\nTotal tokens: 12000 via gpt-6.3-astra\n\n"
+            "## Takeaways\n1. Only one\n"
+        )
+        errors = self.tool.validate_weekly_report(work, report, no_tokens=True, no_save=True)
+        self.assertTrue(any("complete" in e for e in errors))
+        self.assertTrue(any("PR-11" in e for e in errors))
+        self.assertTrue(any("PR-99" in e for e in errors))
+        self.assertTrue(any("gpt-6.3-astra" in e for e in errors))
+        self.assertTrue(any("--no-tokens" in e for e in errors))
+        self.assertTrue(any("exactly 3" in e for e in errors))
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -45,6 +45,8 @@ thin marketplace, reference docs, ~zero machinery.
 
 ## What this supersedes (by ADR)
 
+Retired ADRs 0001 and 0005 are available at commit `59d2a90`.
+
 - **ADR-0001** (extract reusable core): the overlay/manifest install model it
   ratified is retired. Historical record only.
 - **ADR-0002** (vendor-and-overlay, not fork): the *vendor-not-fork* half
@@ -101,5 +103,5 @@ thin marketplace, reference docs, ~zero machinery.
   replaced wholesale on update); npx consumers self-manage removal.
 - The origin project's depot absorbs the team-specific layer in four
   changelists (CL-0 → CL-PRE → CL-SRC → CL-GATE), executed after the git
-  release so migration pointers resolve; `docs/migration-v5.md` is the
+  release so migration pointers resolve; [the v5 migration guide](migration-v5.md) is the
   per-file inventory.

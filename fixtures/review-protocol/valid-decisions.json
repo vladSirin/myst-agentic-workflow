@@ -206,5 +206,37 @@
       "N1"
     ],
     "publish": false
+  },
+  {
+    "id": "approved-green-publish",
+    "action": "publish",
+    "next_axes": [],
+    "next_round": null,
+    "blockers": [],
+    "publish": true
+  },
+  {
+    "id": "named-changeset-no-publish-verb",
+    "action": "stop_for_approval",
+    "next_axes": [],
+    "next_round": null,
+    "blockers": [],
+    "publish": false
+  },
+  {
+    "id": "preflight-warning-invalidates-approval",
+    "action": "stop_for_approval",
+    "next_axes": [],
+    "next_round": null,
+    "blockers": [],
+    "publish": false
+  },
+  {
+    "id": "ready-for-human-refusal",
+    "action": "human_decision",
+    "next_axes": [],
+    "next_round": null,
+    "blockers": [],
+    "publish": false
   }
 ]
