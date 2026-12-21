@@ -27,8 +27,15 @@ AXIS_ANY_LINE = {
     "Standards": re.compile(r"(?m)^Standards:"),
     "Spec": re.compile(r"(?m)^Spec:"),
 }
-VERDICT_TOKEN_PATTERN = re.compile(r"^(GREEN|WARNING|BLOCKING|SKIPPED|FAIL|FAILED|PENDING|UNKNOWN)\b", re.IGNORECASE)
+VERDICT_TOKEN_PATTERN = re.compile(
+    r"^(NOT[ \t]+REVIEWED|GREEN|WARNING|BLOCKING|SKIPPED|FAIL|FAILED|PENDING|UNKNOWN)\b",
+    re.IGNORECASE,
+)
 DISPOSITION_PATTERN = re.compile(r"(?i)\b(?:ACCEPTED|DEFERRED|RESOLVED|FIXED|WAIVED)\b")
+NEGATION_OR_UNRESOLVED_PATTERN = re.compile(
+    r"(?i)\b(?:not(?:\s+yet)?|never|pending|unresolved|unaccepted|needs\s+review)\b"
+)
+FINDING_ID_TOKEN = re.compile(r"\b[A-Z]+\d+\b")
 TITLE_TAG_PATTERN = re.compile(r"^\[[^\]]+\]\[[^\]]+\][ \t]*\S")
 H2_PATTERN = re.compile(r"(?m)^##[ \t]+(.+?)[ \t]*$")
 
@@ -49,7 +56,9 @@ def split_sections(body):
 
 def parse_verdict_token(value):
     m = VERDICT_TOKEN_PATTERN.match(value.strip())
-    return m.group(1).upper() if m else None
+    if not m:
+        return None
+    return re.sub(r"[ \t]+", " ", m.group(1).upper())
 
 
 def validate_description(vcs, body, ledger=None):
@@ -173,13 +182,30 @@ def validate_against_ledger(body, evidence_text, ledger):
         if not fid:
             continue
         id_re = re.compile(rf"\b{re.escape(str(fid))}\b")
-        matching_lines = [ln for ln in body_lines if id_re.search(ln)]
-        if not matching_lines:
+        matching_clauses = []
+        for ln in body_lines:
+            if not id_re.search(ln):
+                continue
+            for clause in re.split(r"[,;|]", ln):
+                m = id_re.search(clause)
+                if not m:
+                    continue
+                # If another finding ID appears later in the same clause, slice before it.
+                tail = clause[m.end():]
+                next_fid = FINDING_ID_TOKEN.search(tail)
+                scoped = clause[m.start():m.end() + next_fid.start()] if next_fid else clause[m.start():]
+                matching_clauses.append(scoped)
+        if not matching_clauses:
             errors.append(f"remaining finding '{fid}' from ledger is not dispositioned in description")
-        elif not any(DISPOSITION_PATTERN.search(ln) for ln in matching_lines):
-            errors.append(
-                f"remaining finding '{fid}' appears in description without an explicit ACCEPTED/DEFERRED disposition"
+        else:
+            has_affirmative = any(
+                DISPOSITION_PATTERN.search(cl) and not NEGATION_OR_UNRESOLVED_PATTERN.search(cl)
+                for cl in matching_clauses
             )
+            if not has_affirmative:
+                errors.append(
+                    f"remaining finding '{fid}' appears in description without an affirmative ACCEPTED/DEFERRED disposition"
+                )
 
     return errors
 

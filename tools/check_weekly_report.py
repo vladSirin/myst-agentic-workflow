@@ -30,16 +30,23 @@ ANY_HEADING_PATTERN = re.compile(r"(?m)^(#{1,6})[ \t]+")
 
 
 def extract_completed_ids(work):
-    completed = work.get("completed") or []
+    raw_completed = work.get("completed")
+    if not isinstance(raw_completed, list):
+        return None, [], ["work.completed must be a JSON array"]
     ids = []
-    for item in completed:
+    errors = []
+    for idx, item in enumerate(raw_completed):
         if isinstance(item, dict):
             raw = item.get("id")
             if raw is not None and str(raw).strip():
                 ids.append(str(raw).strip())
+            else:
+                errors.append(f"work.completed[{idx}] is missing a non-empty 'id'")
         elif isinstance(item, str) and item.strip():
             ids.append(item.strip())
-    return ids
+        else:
+            errors.append(f"work.completed[{idx}] must be a non-empty string or object with 'id'")
+    return raw_completed, ids, errors
 
 
 def find_section_text(report, heading_pattern):
@@ -81,32 +88,50 @@ def find_takeaways_bullets(report):
 
 
 def detect_invented_ids(completed_section, expected_set):
-    """Detect extra IDs in the completed section for PR-N, CL-N, #N, bare P4 CLs, and Git hashes."""
+    """Detect extra IDs in the completed section for PR-N, CL-N, #N, grouped/bare P4 CLs, and Git hashes."""
     extra = set()
-    # Prefixed IDs (PR-10, CL-1970, #42)
-    prefixed_expected = {eid for eid in expected_set if re.match(r"^(?:PR-\d+|CL-\d+|#\d+)$", eid, re.IGNORECASE)}
-    if prefixed_expected:
-        for m in re.finditer(r"(?<!\w)(?:PR-\d+|CL-\d+|#\d+)(?!\w)", completed_section, re.IGNORECASE):
-            if m.group(0) not in expected_set:
-                extra.add(m.group(0))
-
-    # Bare numeric Perforce CL IDs (e.g., "1970" in work.completed; "CL 1971" or "`1971`" in report)
+    prefixed_expected = {eid.upper() for eid in expected_set if re.match(r"^(?:PR-\d+|CL-\d+|#\d+)$", eid, re.IGNORECASE)}
     numeric_expected = {eid for eid in expected_set if eid.isdigit()}
-    if numeric_expected:
-        for m in re.finditer(r"(?i)\bCL[ \t#:-]*(\d{3,})\b", completed_section):
-            if m.group(1) not in numeric_expected:
-                extra.add(f"CL {m.group(1)}")
-        for m in re.finditer(r"`(\d{3,})`", completed_section):
-            if m.group(1) not in numeric_expected:
-                extra.add(m.group(1))
-
-    # Abbreviated Git commit hashes (7-40 hex chars)
     hex_expected = {eid.lower() for eid in expected_set if re.match(r"^[0-9a-f]{7,40}$", eid, re.IGNORECASE)}
-    if hex_expected:
-        for m in re.finditer(r"(?<![0-9a-zA-Z])([0-9a-f]{7,40})(?![0-9a-zA-Z])", completed_section):
-            token = m.group(1).lower()
-            if not any(token.startswith(e) or e.startswith(token) for e in hex_expected):
+
+    # 1. Prefixed IDs (PR-10, CL-1970, #42)
+    for m in re.finditer(r"(?<!\w)(?:PR-\d+|CL-\d+|#\d+)(?!\w)", completed_section, re.IGNORECASE):
+        token = m.group(0)
+        up = token.upper()
+        if up not in prefixed_expected:
+            # Also allow CL-1970 when collector emitted bare "1970"
+            cl_num = re.match(r"^CL-(\d+)$", up)
+            if not (cl_num and cl_num.group(1) in numeric_expected):
                 extra.add(token)
+
+    # 2. Singular & grouped Perforce CL references (e.g. "CL 1970", "CLs 1970, 1971", "CL 1970, CL 1971")
+    for m in re.finditer(r"(?i)\bCLs?[ \t#:-]*(\d{3,}(?:[ \t]*,[ \t]*(?:CL[ \t#:-]*)?\d{3,})*)", completed_section):
+        for num in re.findall(r"\d{3,}", m.group(1)):
+            if num not in numeric_expected and f"CL-{num}" not in prefixed_expected:
+                extra.add(f"CL {num}")
+
+    # 3. Leading bare numeric IDs at bullet or table-row start (never inline HTTP `404`!)
+    for m in re.finditer(r"(?m)^[ \t]*(?:[-*]|\|)[ \t]*`?(\d{3,})`?[ \t]*(?::|\||[ \t][-–—])", completed_section):
+        num = m.group(1)
+        if num not in numeric_expected and f"CL-{num}" not in prefixed_expected:
+            extra.add(num)
+
+    # 4. Case-insensitive Git commit hashes (7-40 hex chars with at least 1 digit + 1 hex letter, or backticked/leading)
+    for m in re.finditer(r"(?<![0-9a-zA-Z])([0-9a-fA-F]{7,40})(?![0-9a-zA-Z])", completed_section):
+        raw = m.group(1)
+        low = raw.lower()
+        has_digit = any(ch.isdigit() for ch in low)
+        has_alpha = any(ch.isalpha() for ch in low)
+        if not (has_digit or has_alpha):
+            continue
+        # Require either mixed digit+hex-letter OR pure-hex token matching expected length/context
+        if not (has_digit and has_alpha):
+            # Still flag pure alpha hex like "deadbee" when it is a standalone 7+ hex word in a bullet/backtick
+            before = completed_section[max(0, m.start() - 3):m.start()]
+            if not (before.endswith("`") or re.search(r"(?:^|\n)[ \t]*(?:[-*]|\|)[ \t]*$", before) or (hex_expected and not any(low.startswith(e) or e.startswith(low) for e in hex_expected))):
+                continue
+        if not any(low.startswith(e) or e.startswith(low) for e in hex_expected):
+            extra.add(raw)
 
     return sorted(extra)
 
@@ -128,28 +153,31 @@ def validate_weekly_report(work, report, usage=None, no_tokens=False, no_save=Fa
     if not isinstance(meta, dict) or meta.get("complete") is not True:
         errors.append("work.meta.complete must be true before generating a report")
 
-    expected_ids = extract_completed_ids(work)
+    raw_completed, expected_ids, id_errors = extract_completed_ids(work)
+    errors.extend(id_errors)
+    raw_len = len(raw_completed) if raw_completed is not None else 0
     if len(expected_ids) != len(set(expected_ids)):
         errors.append("work.completed contains duplicate IDs")
     expected_set = set(expected_ids)
 
     counts = work.get("counts")
-    if isinstance(counts, dict):
-        if "completed" in counts and counts["completed"] != len(expected_ids):
-            errors.append(
-                f"work.counts.completed ({counts['completed']}) != len(work.completed) ({len(expected_ids)})"
-            )
-        if "completed_ids_returned" in counts:
-            returned = counts["completed_ids_returned"]
-            if returned != len(expected_ids) or ("completed" in counts and returned != counts["completed"]):
+    if not isinstance(counts, dict):
+        errors.append("work.counts must be an object containing 'completed' and 'completed_ids_returned'")
+    else:
+        for field in ("completed", "completed_ids_returned"):
+            if field not in counts:
+                errors.append(f"work.counts is missing required field '{field}'")
+            elif type(counts[field]) is not int:
+                errors.append(f"work.counts.{field} must be an integer")
+            elif counts[field] != raw_len:
                 errors.append(
-                    f"work.counts.completed_ids_returned ({returned}) does not reconcile with completed count ({len(expected_ids)})"
+                    f"work.counts.{field} ({counts[field]}) != len(work.completed) ({raw_len})"
                 )
 
+    completed_section = find_section_text(
+        report, re.compile(r"(?im)^(#{1,6})[ \t]+.*completed.*$")
+    )
     if expected_set:
-        completed_section = find_section_text(
-            report, re.compile(r"(?im)^(#{1,6})[ \t]+.*completed.*$")
-        )
         scan_text = completed_section if completed_section is not None else report
         missing = sorted(
             eid for eid in expected_set
@@ -158,10 +186,10 @@ def validate_weekly_report(work, report, usage=None, no_tokens=False, no_save=Fa
         if missing:
             errors.append(f"missing completed IDs in report: {missing}")
 
-        if completed_section is not None:
-            invented = detect_invented_ids(completed_section, expected_set)
-            if invented:
-                errors.append(f"invented completed IDs in report: {invented}")
+    if completed_section is not None:
+        invented = detect_invented_ids(completed_section, expected_set)
+        if invented:
+            errors.append(f"invented completed IDs in report: {invented}")
 
     errors.extend(check_codename_leaks(report, "report"))
     if isinstance(usage, dict):

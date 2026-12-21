@@ -354,6 +354,40 @@ class DescriptionValidatorTests(unittest.TestCase):
         errors = self.tool.validate_description("git", body, ledger=ledger)
         self.assertTrue(any("ACCEPTED/DEFERRED" in e for e in errors))
 
+    def test_supports_not_reviewed_verdict_and_enforces_exact_match(self):
+        body = (
+            "## Summary\nTicket: #8.\n\n"
+            "## Evidence\nStandards: not reviewed\nSpec: GREEN\n\n"
+            "## Merge Danger\nDoor: two-way\nBlast Radius: low\n"
+        )
+        self.assertEqual(self.tool.validate_description("git", body, ledger={"axes": {"Standards": "NOT REVIEWED", "Spec": "GREEN"}}), [])
+        mismatch = self.tool.validate_description("git", body, ledger={"axes": {"Standards": "GREEN", "Spec": "GREEN"}})
+        self.assertTrue(any("mismatch" in e for e in mismatch))
+
+    def test_per_finding_disposition_rejects_mixed_status_and_negation(self):
+        ledger = {
+            "axes": {"Standards": "WARNING", "Spec": "GREEN"},
+            "remaining_findings": [{"id": "W1", "severity": "WARNING"}, {"id": "W2", "severity": "WARNING"}],
+        }
+        mixed = (
+            "## Summary\nTicket: #9.\n\n"
+            "## Evidence\nStandards: WARNING W1 fixed, W2 pending\nSpec: GREEN\n\n"
+            "## Merge Danger\nDoor: two-way\nBlast Radius: low\n"
+        )
+        self.assertTrue(any("W2" in e for e in self.tool.validate_description("git", mixed, ledger=ledger)))
+        negated = (
+            "## Summary\nTicket: #9.\n\n"
+            "## Evidence\nStandards: WARNING W1 not yet accepted, W2 DEFERRED\nSpec: GREEN\n\n"
+            "## Merge Danger\nDoor: two-way\nBlast Radius: low\n"
+        )
+        self.assertTrue(any("W1" in e for e in self.tool.validate_description("git", negated, ledger=ledger)))
+        valid = (
+            "## Summary\nTicket: #9.\n\n"
+            "## Evidence\nStandards: WARNING W1 ACCEPTED, W2 DEFERRED\nSpec: GREEN\n\n"
+            "## Merge Danger\nDoor: two-way\nBlast Radius: low\n"
+        )
+        self.assertEqual(self.tool.validate_description("git", valid, ledger=ledger), [])
+
     def test_cli_exit_codes(self):
         with tempfile.TemporaryDirectory() as tmp:
             body_path = Path(tmp) / "pr.md"
@@ -380,7 +414,7 @@ class WeeklyReportValidatorTests(unittest.TestCase):
         cls.tool = load_tool("check_weekly_report", "check_weekly_report.py")
 
     def test_valid_report_passes(self):
-        work = {"meta": {"complete": True}, "counts": {"completed": 2}, "completed": [{"id": "PR-10"}, {"id": "PR-11"}]}
+        work = {"meta": {"complete": True}, "counts": {"completed": 2, "completed_ids_returned": 2}, "completed": [{"id": "PR-10"}, {"id": "PR-11"}]}
         report = (
             "## Completed\n- PR-10: Fix queue\n- PR-11: Add tests\n\n"
             "## Takeaways\n1. First point\n2. Second point\n3. Third point\n"
@@ -438,6 +472,27 @@ class WeeklyReportValidatorTests(unittest.TestCase):
         self.assertTrue(any("--no-tokens" in e for e in errors))
         self.assertTrue(any("--no-save" in e for e in errors))
         self.assertTrue(any("exactly 3" in e for e in errors))
+
+    def test_requires_counts_fields_and_rejects_malformed_completed_entries(self):
+        missing_counts = {"meta": {"complete": True}, "completed": [{"id": "1970"}]}
+        self.assertTrue(any("work.counts" in e for e in self.tool.validate_weekly_report(missing_counts, "## Completed\n- CL 1970: ok\n")))
+        missing_returned = {"meta": {"complete": True}, "counts": {"completed": 1}, "completed": [{"id": "1970"}]}
+        self.assertTrue(any("completed_ids_returned" in e for e in self.tool.validate_weekly_report(missing_returned, "## Completed\n- CL 1970: ok\n")))
+        malformed_entry = {"meta": {"complete": True}, "counts": {"completed": 1, "completed_ids_returned": 1}, "completed": [{}]}
+        self.assertTrue(any("missing a non-empty 'id'" in e for e in self.tool.validate_weekly_report(malformed_entry, "## Completed\n")))
+
+    def test_grouped_cls_bare_bullets_http_404_zero_week_and_uppercase_hash(self):
+        work = {"meta": {"complete": True}, "counts": {"completed": 1, "completed_ids_returned": 1}, "completed": [{"id": "1970"}]}
+        self.assertTrue(any("1971" in e for e in self.tool.validate_weekly_report(work, "## Completed\n- CLs 1970, 1971: Release\n")))
+        self.assertTrue(any("1971" in e for e in self.tool.validate_weekly_report(work, "## Completed\n- 1970: Real\n- 1971: Invented\n")))
+        self.assertEqual(self.tool.validate_weekly_report(work, "## Completed\n- CL 1970: Handle HTTP `404` responses\n"), [])
+
+        zero_work = {"meta": {"complete": True}, "counts": {"completed": 0, "completed_ids_returned": 0}, "completed": []}
+        self.assertTrue(any("1971" in e for e in self.tool.validate_weekly_report(zero_work, "## Major Work Completed\n- CL 1971: Fake\n")))
+        self.assertTrue(any("deadbee" in e for e in self.tool.validate_weekly_report(zero_work, "## Major Work Completed\n- `deadbee`: Fake\n")))
+
+        git_work = {"meta": {"complete": True}, "counts": {"completed": 1, "completed_ids_returned": 1}, "completed": [{"id": "abc1234"}]}
+        self.assertTrue(any("ABCDEF1" in e for e in self.tool.validate_weekly_report(git_work, "## Completed\n- abc1234: Real\n- ABCDEF1: Fake\n")))
 
 
 if __name__ == "__main__":
