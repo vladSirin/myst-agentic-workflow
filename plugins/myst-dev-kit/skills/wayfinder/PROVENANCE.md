@@ -2,7 +2,7 @@
 
 The method is from [Matt Pocock's skills](https://github.com/mattpocock/skills).
 [UPSTREAM.json](UPSTREAM.json) owns the pin, complete inventory, hashes, and
-required local dependencies. Matt's v1.3.2 starts fresh research agents, routes
+required local dependencies. Matt's method at the revision pinned in UPSTREAM.json starts fresh research agents, routes
 by ticket label, wires cross-references after IDs exist and specifies how to
 publish disposable Git research branches. Project VCS authority still applies.
 

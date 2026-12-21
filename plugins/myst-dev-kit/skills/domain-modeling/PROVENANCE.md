@@ -10,9 +10,12 @@ ADR-FORMAT.md and agents/openai.yaml retain their original relative names.
 The old root CONTEXT-FORMAT.md is retired with the upstream companion rename;
 ADR-FORMAT.md moves beside the raw source. Consumer glossaries are not renamed.
 
-All three former local files matched the historical source. The upstream method
+All three former local files matched the historical source. One upstream method
 update is the CONTEXT-to-GLOSSARY naming change, including the renamed format
-guide and its map heading. ADR format and source host metadata are unchanged.
+guide and its map heading. ADR-FORMAT.md drops optional status frontmatter
+and adds guidance on replacing and deleting ADRs. Source host metadata is
+unchanged from the previous pin; ADR deletion requires user confirmation in the
+local wrapper to protect unpublished or Perforce-hosted ADRs.
 
 The public entry, public host metadata, source record, and this note belong to
 Myst. The local trigger names legacy and new glossaries and remains model-invoked.

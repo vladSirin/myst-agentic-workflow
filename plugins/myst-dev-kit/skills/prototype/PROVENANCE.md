@@ -3,8 +3,9 @@
 The complete skill is from [Matt Pocock's skills](https://github.com/mattpocock/skills)
 at the approved pin in [UPSTREAM.json](UPSTREAM.json). All four selected files are
 byte-for-byte intact under references/upstream. Only SKILL.md maps to UPSTREAM.md
-under ADR-0009. The former Myst entry and both companions match this pinned
-source, so there is no method delta. Previously omitted Codex metadata is included.
+under ADR-0009. The packaged entry and both companions match the upstream
+revision in UPSTREAM.json with no local method delta. Previously omitted Codex
+metadata is included.
 
 Myst owns the public entry, public metadata, source record, and this note. The
 entry resolves project pointers, corrects the packaged entry reference for the

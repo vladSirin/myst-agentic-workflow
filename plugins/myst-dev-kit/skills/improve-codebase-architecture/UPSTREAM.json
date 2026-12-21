@@ -4,12 +4,12 @@
   "root": "references/upstream",
   "source": {
     "url": "https://github.com/mattpocock/skills",
-    "revision": "d1478fcb140db0b93c0c8df17bcfd311844749d0",
+    "revision": "6634aff3416b6cd9cc6ac825ab68349096ff35eb",
     "subtree": "skills/engineering/improve-codebase-architecture"
   },
   "files": {
-    "HTML-REPORT.md": "581e8bb5a521e46bbda8ca7e19b15948bed882187108092ebb90c62513b77528",
-    "SKILL.md": "35b03a3db61e0f5aa333ea59b54963e45a3d2ace6649b2ef4f9576603e2582a6",
+    "HTML-REPORT.md": "deb066baae18bfb513f42895e3a805e3937720cb7966b4f41923055f69abc6b4",
+    "SKILL.md": "8617e4fe3fcbf5d5bcdd21999165cf72573c25b61e545779c84acdd76c8309f2",
     "agents/openai.yaml": "c8cb20f68ebf0edb4e497bc11ae5fcaa196004e661cd189015b04f4109ced7f1"
   },
   "dependencies": [
