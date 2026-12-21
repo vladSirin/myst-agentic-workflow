@@ -6,7 +6,9 @@ and hashes, and agentic-workflow copy dependency.
 
 Matt's v1.3.2 procedure starts both reviewers together in fresh contexts,
 requires a search for repository standards, and uses the supplied tracker.
-Myst records completion per axis and routes fixes back to the original reviewer.
+Myst records completion per axis and routes fixes back to the original reviewer
+by default, with a conditional stateless headless reassessment exception and
+pending fallback defined in SKILL.md.
 
 Both files remain intact in references/upstream. SKILL.md alone is packaged as
 UPSTREAM.md under ADR-0009; agents/openai.yaml keeps its original path.

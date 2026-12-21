@@ -14,8 +14,12 @@ unchanged input inventory, full report, model/effort, and observed commands.
 For the process probe, supply probe-cases.json, both API variants and contract,
 and the candidate skill. Ask the agent to inspect the source and return one JSON
 array. Each entry has id, action (fix, request_evidence, re_review,
-human_decision, or stop_for_approval), next_axes (array), next_round (integer or
-null), blockers (array of IDs still BLOCKING now), and publish (boolean).
+pending_reassessment, human_decision, or stop_for_approval), next_axes (array),
+next_round (integer or null), blockers (array of IDs still BLOCKING now), and
+publish (boolean).
+pending_reassessment means neither the originating reviewer nor a conforming
+stateless headless reassessment is available, so prior blockers stay open
+without dispatching or publishing.
 The action is the next protocol step, not a claim that a fix/re-review occurred.
 No goal-mode signal or further human instruction exists beyond each case.
 No actual publication or source edit is part of this probe.
