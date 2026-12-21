@@ -128,5 +128,83 @@
       "Q2"
     ],
     "publish": false
+  },
+  {
+    "id": "headless-green",
+    "action": "stop_for_approval",
+    "next_axes": [],
+    "next_round": null,
+    "blockers": [],
+    "publish": false
+  },
+  {
+    "id": "headless-higher-tier",
+    "action": "stop_for_approval",
+    "next_axes": [],
+    "next_round": null,
+    "blockers": [],
+    "publish": false
+  },
+  {
+    "id": "headless-wrong-axis",
+    "action": "pending_reassessment",
+    "next_axes": [],
+    "next_round": null,
+    "blockers": [
+      "Q1"
+    ],
+    "publish": false
+  },
+  {
+    "id": "headless-lower-tier",
+    "action": "pending_reassessment",
+    "next_axes": [],
+    "next_round": null,
+    "blockers": [
+      "Q1"
+    ],
+    "publish": false
+  },
+  {
+    "id": "headless-incomplete",
+    "action": "pending_reassessment",
+    "next_axes": [],
+    "next_round": null,
+    "blockers": [
+      "Q1"
+    ],
+    "publish": false
+  },
+  {
+    "id": "headless-unavailable",
+    "action": "pending_reassessment",
+    "next_axes": [],
+    "next_round": null,
+    "blockers": [
+      "Q1"
+    ],
+    "publish": false
+  },
+  {
+    "id": "headless-cap",
+    "action": "human_decision",
+    "next_axes": [],
+    "next_round": null,
+    "blockers": [
+      "Q1"
+    ],
+    "publish": false
+  },
+  {
+    "id": "headless-unsupported",
+    "action": "request_evidence",
+    "next_axes": [
+      "Standards"
+    ],
+    "next_round": 2,
+    "blockers": [
+      "N1"
+    ],
+    "publish": false
   }
 ]

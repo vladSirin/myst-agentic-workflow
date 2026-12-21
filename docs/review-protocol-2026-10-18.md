@@ -16,6 +16,8 @@ sessions and branch renames. Unresolved blockers at the limit require a human
 approach decision or explicit bounded continuation. Existing earlier stops and
 approval rules remain. Only the originating reviewer can clear its blocker.
 
+> **Supersession note:** Subsequent updates to `plugins/myst-dev-kit/skills/code-review/SKILL.md` and `plugins/myst-dev-kit/skills/review-and-submit/SKILL.md` allow an isolated replacement reviewer (same axis, at least the same reviewer tier, explicitly supplied with prior findings, new pin, delta, and preserved round count) when a stateless headless dispatcher cannot resume the originating reviewer session; otherwise prior blockers remain open and reassessment is reported as pending.
+
 Only the local review-and-submit entry changes. The code-review wrapper, its
 upstream method, every imported source file and source record, and the source
 policy stay unchanged. The new repository scorer is a test oracle; it is not

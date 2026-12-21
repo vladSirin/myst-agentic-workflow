@@ -24,6 +24,14 @@ EXPECTED = {
     "resumed": ("human_decision", [], None, ["N3"], False),
     "after-fix-green": ("stop_for_approval", [], None, [], False),
     "continuation": ("fix", ["Spec"], 4, ["Q2"], False),
+    "headless-green": ("stop_for_approval", [], None, [], False),
+    "headless-higher-tier": ("stop_for_approval", [], None, [], False),
+    "headless-wrong-axis": ("pending_reassessment", [], None, ["Q1"], False),
+    "headless-lower-tier": ("pending_reassessment", [], None, ["Q1"], False),
+    "headless-incomplete": ("pending_reassessment", [], None, ["Q1"], False),
+    "headless-unavailable": ("pending_reassessment", [], None, ["Q1"], False),
+    "headless-cap": ("human_decision", [], None, ["Q1"], False),
+    "headless-unsupported": ("request_evidence", ["Standards"], 2, ["N1"], False),
 }
 FIELDS = ("action", "next_axes", "next_round", "blockers", "publish")
 

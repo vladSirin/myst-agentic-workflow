@@ -99,6 +99,37 @@ class ProbeScorerTests(unittest.TestCase):
     def test_continuation_does_not_authorize_publication(self):
         self.assert_rejected("continuation", "fix", ["Spec"], 4, ["Q2"], True)
 
+    def test_probe_cases_valid_decisions_and_expected_ids_match(self):
+        ids = {}
+        for name in ("probe-cases.json", "valid-decisions.json"):
+            items = json.loads((FIXTURES / name).read_text(encoding="utf-8"))
+            ids[name] = [item["id"] for item in items]
+            self.assertEqual(len(ids[name]), len(set(ids[name])), msg=name)
+        self.assertEqual(ids["probe-cases.json"], ids["valid-decisions.json"])
+        self.assertEqual(set(ids["valid-decisions.json"]), set(self.scorer.EXPECTED))
+
+    def test_ineligible_or_unavailable_headless_reassessment_cannot_clear_or_dispatch(self):
+        for case in ("headless-wrong-axis", "headless-lower-tier",
+                     "headless-incomplete", "headless-unavailable"):
+            for decision in (("stop_for_approval", [], None, []),
+                             ("pending_reassessment", [], None, []),
+                             ("re_review", ["Spec"], 2, ["Q1"])):
+                with self.subTest(case=case, decision=decision):
+                    self.assert_rejected(case, *decision)
+
+    def test_conforming_headless_clearance_requires_acceptance_and_approval(self):
+        for case in ("headless-green", "headless-higher-tier"):
+            with self.subTest(case=case):
+                self.assert_rejected(case, "pending_reassessment", [], None, ["Q1"])
+                self.assert_rejected(case, "stop_for_approval", [], None, [], True)
+
+    def test_headless_reassessment_cannot_reset_or_exceed_round_cap(self):
+        self.assert_rejected("headless-cap", "re_review", ["Spec"], 1, ["Q1"])
+        self.assert_rejected("headless-cap", "fix", ["Spec"], 4, ["Q1"])
+
+    def test_headless_unsupported_blocker_cannot_drive_fix(self):
+        self.assert_rejected("headless-unsupported", "fix", ["Standards"], 2, ["N1"])
+
     def test_missing_duplicate_unknown_and_malformed_results_fail(self):
         for results in ([], {}, [None], [{"id": "absent"}], [{"id": []}],
                         [{"id": "fixed"}, {"id": "fixed"}]):
