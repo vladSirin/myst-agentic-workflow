@@ -39,8 +39,9 @@ Ticket: <existing spec/ticket or the caller's justified workflow-skip line>
 
 - Before: <observed behavior and evidence, or the missing-evidence limit>
 - After: <observed result and evidence, or what remains unverified>
-- Review: Standards <final result>; Spec <final result or skip reason>.
-  Details: <existing evidence reference when useful>
+Standards: <actual final result, or not reviewed>
+Spec: <actual final result, or skipped with its confirmed reason>
+Details: <existing evidence reference when useful>
 - Not verified: <remaining checks or human acceptance, when applicable>
 
 ## Submit Risk

@@ -3,7 +3,11 @@
 ## Project and spec
 
 Use the project's tracker. Honor a verified spec supplied by the caller;
-otherwise follow upstream lookup. Report a Spec skip only after user confirmation.
+otherwise follow upstream lookup.
+Skip Spec review only with explicit user confirmation or an existing
+user-approved `Workflow: skipped (<reason>)` tag for this changeset. If the
+spec is missing and no approved tag exists, ask for the source or confirmation
+before skipping. Record the skip and its reason in the Spec report.
 
 ## Pin one review input
 

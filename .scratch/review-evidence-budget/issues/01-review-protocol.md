@@ -2,7 +2,7 @@
 
 Type: task
 Status: resolved
-Current release decision and publication records: [release status](../../../docs/upstream-release-candidate-2026-10-09.md#current-status).
+Historical release decision in `docs/upstream-release-candidate-2026-10-09.md` at `59d2a90`.
 Spec: [scope and acceptance](../spec.md)
 
 Implement the agreed local review policy and isolated observable-decision tests.

@@ -6,11 +6,11 @@
 
 ## Context
 
-The owner approved the [refresh plan](plan_upstream_boundary_refresh.md).
+The owner approved the refresh plan (`plan_upstream_boundary_refresh.md` at `59d2a90`).
 The current library has documented inline reference adaptations, intentionally
 omitted Codex metadata, and local Hammer frontmatter. The README's blanket
 verbatim claim does not describe that state. See the
-[migration inventory](migration-upstream-boundary.md) for the work still needed.
+migration inventory (`migration-upstream-boundary.md` at `59d2a90`) for the work still needed.
 
 ## Decision
 
@@ -69,8 +69,7 @@ readers and writers are ready. No consumer document rename is part of this work.
 
 ### Review and release
 
-The temporary migration process is defined in
-[CONTRIBUTING](../CONTRIBUTING.md#upstream-boundary-migration-exception).
+The temporary migration process is recorded in `CONTRIBUTING.md` at `59d2a90`.
 Per-skill changes retain their review and user verification gates. One final
 integration and release exposes the completed migration to normal consumers.
 Copy-install release notes must identify obsolete Myst-owned copies for removal,
@@ -106,7 +105,7 @@ Moving the raw subtree to .upstream/ fixed Codex discovery without changing
 source filenames or bytes. Repeated OpenCode scans, however, selected the raw
 entry in one run and wrappers in others. A single listed name is insufficient:
 the selected entry must reliably be the wrapper. This revised candidate is
-also unaccepted. See the [pilot evidence](handoff-pilot-2026-10-07.md).
+also unaccepted. See the pilot evidence (`handoff-pilot-2026-10-07.md` at `59d2a90`).
 Resolve the packaging failure and remaining host-runtime checks before further
 migration. These observations do not relax the source or acceptance contract.
 
@@ -125,6 +124,6 @@ requirement; the remaining host-runtime acceptance checks still apply. Loose
 source folders above are retained in this ADR only as the failed pilot history.
 
 The owner subsequently deferred outstanding Claude runtime tests until they
-explicitly report Claude works. The [plan's v1.9 exception](plan_upstream_boundary_refresh.md)
+explicitly report Claude works. The plan's v1.9 exception (`plan_upstream_boundary_refresh.md` at `59d2a90`)
 permits migration to continue while that evidence remains unverified; it does
 not relax source ownership or grant publication authority.

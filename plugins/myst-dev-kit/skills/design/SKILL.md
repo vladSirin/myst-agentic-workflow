@@ -16,10 +16,9 @@ a separate job and is not done here.
 
 ## Automatic Detection
 
-When the user requests design or planning work, you **MUST** follow this process. Triggers include:
-
-- Explicit: "design", "plan", "architect", "spec", "proposal"
-- Implicit: "how should we implement", "what's the best approach for", "let's think through"
+Use this process for design-first features or when the user requests a
+design or plan document. An engineering discussion or spec request alone
+does not require a separate design document.
 
 ---
 
@@ -46,7 +45,11 @@ Ask the user clarifying questions if needed to understand:
 > second one. Two documents for one feature don't error; they split the source of truth, and
 > someone later works from the stale half.
 
-**ALWAYS** create a design document in the game Docs dir before any implementation:
+For design-first work, including non-trivial game features, create or update
+the design document in the game's Docs directory before implementation.
+For engineering-only work, [agentic-workflow](../agentic-workflow/SKILL.md)
+allows discussion in chat followed directly by a spec. Use these filenames
+when a document is needed.
 
 | Request Type | File Naming | Example |
 |--------------|-------------|---------|
@@ -57,7 +60,7 @@ Ask the user clarifying questions if needed to understand:
 
 Use this template structure:
 
-```markdown
+````markdown
 # {Feature Name} Design
 
 **Version**: v1.0 | **Updated**: {YYYY-MM-DD}
@@ -144,7 +147,7 @@ Use this template structure:
 | Feature | Implementation Approach |
 |---------|------------------------|
 | {Feature} | {How it could be added} |
-```
+````
 
 ### Step 3: Finalize
 

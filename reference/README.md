@@ -1,21 +1,19 @@
-# reference/ — starter docs for a consuming project
+# Consumer project templates
 
-Copy these into your project, or point your agent here and ask it to migrate them.
-Nothing in this tree installs itself; it is reading material with a shape worth
-reusing.
+Merge the relevant snippets into the project's existing instructions.
+Adjust paths and fill in project choices before use. Live project guidance
+takes precedence over these examples.
 
-- `claude/CLAUDE.md` — a Claude Code workspace-setup section for a project's
-  team bible.
-- `codex/AGENTS.md` — the Codex/OpenCode equivalent (both tools read `AGENTS.md`).
-- `docs/MustRead/MustRead_agentic_workflow.md` — the human workflow guide
-  (discussion → spec → tickets → triage → implement → verify → review/submit).
-- `docs/agents/` — issue-tracker, triage-labels, domain, and grill-context doc
-  templates the workflow skills expect a project to define.
-- `ue/p4ignore.fragment` — a `.p4ignore` fragment for Unreal Engine projects
-  (stack-specific but project-agnostic).
-
-These templates are snapshots, frozen at release time; where your project's live
-copies have moved on, the live copies win.
+- [Claude Code](claude/CLAUDE.md) and [Codex/OpenCode](codex/AGENTS.md) provide
+  project pointers and link to [setup](../SETUP.md).
+- The [workflow map](docs/MustRead/MustRead_agentic_workflow.md) directs
+  contributors to local guidance and verification commands.
+- Configure the [issue tracker](docs/agents/issue-tracker.md),
+  [triage labels](docs/agents/triage-labels.md), and
+  [domain docs](docs/agents/domain.md). For glossary structure, see the
+  [upstream format](../plugins/myst-dev-kit/skills/domain-modeling/references/upstream/GLOSSARY-FORMAT.md).
+- The [Unreal Engine ignore fragment](ue/p4ignore.fragment) belongs in
+  the project's `.p4ignore` where applicable.
 
 Wrappers that load agentic-workflow's
 [local integration contract](../plugins/myst-dev-kit/skills/agentic-workflow/LOCAL-INTEGRATION.md)

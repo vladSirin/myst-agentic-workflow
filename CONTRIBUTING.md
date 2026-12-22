@@ -4,12 +4,6 @@ The marketplace ships to every teammate's sessions, so content enters it through
 a **per-skill contribution gate**: one skill per PR, reviewed before it lands.
 The unit of review is the unit of installation.
 
-The one-time [migration exception](#upstream-boundary-migration-exception)
-closed when [PR #107](https://github.com/vladSirin/myst-agentic-workflow/pull/107)
-merged on 2026-10-10. Each skill retains its own review evidence. Later skill
-contributions use the normal one-skill PR gate, except for the bounded
-[Codex display-label follow-up](#codex-display-label-follow-up) below.
-
 ## The gate, end to end
 
 1. **Author local behavior where you'll use it.** Write or improve the skill in your consumer
@@ -23,9 +17,8 @@ contributions use the normal one-skill PR gate, except for the bounded
    specifics; those belong in the consuming project's docs. Stack-specific but
    reusable content (Perforce command forms, UE debugging) counts as agnostic.
    If an upstream skill cannot be used within that boundary, record an explicit
-   exclusion instead of stripping or rewriting its source. The packaging pilot
-   and current migration debt are in the
-   [inventory](docs/migration-upstream-boundary.md).
+   exclusion instead of stripping or rewriting its source. See the
+   [source verification guide](docs/upstream-source-verification.md).
 3. **One skill per PR.** Branch, commit, open a PR against `main`. Multi-skill
    PRs get asked to split — a reviewer must be able to hold the whole change.
 4. **Pass the mechanical bar.** CI (`.github/workflows/tests.yml`) runs the
@@ -65,7 +58,7 @@ contributions use the normal one-skill PR gate, except for the bounded
       attribution. Migrated imports have UPSTREAM.json for source identity and
       file records, plus PROVENANCE.md for ownership and local adaptations.
       All current imports carry these records; [LICENSE](LICENSE) retains
-      attribution and the inventory links acceptance evidence. Replace only the source
+      attribution. Replace only the source
       bundle when re-vendoring, preserving local files. Follow
       [ADR-0008](docs/adr-0008-strict-upstream-boundary.md) and its narrow
       [packaging amendment](docs/adr-0009-plain-upstream-references.md).
@@ -88,40 +81,12 @@ contributions use the normal one-skill PR gate, except for the bounded
       source ownership, VCS limits, and migration status accurately; source
       equality alone does not prove identical runtime behavior.
 
-## Upstream-boundary migration exception
+## Future skill adoption
 
-**Closed on 2026-10-10 by PR #107.** The migration branch has been removed.
-The following scope is the historical exception, not a route for new work.
-
-This one-time exception covered only the final integration PR from
-`codex/upstream-boundary-refresh` to main for the owner's approved
-[refresh plan](docs/plan_upstream_boundary_refresh.md). The
-[inventory](docs/migration-upstream-boundary.md) links the completed per-skill
-reviews and owner gates. This final PR is the sole multi-skill migration exception; it
-does not replace those reviews.
-
-The candidate prepares one version bump in both manifests and one CHANGELOG
-section. There are no intermediate migration tags. Required consumer parser
-compatibility must be ready before exposure. Candidate review, preflight and
-explicit publication decisions still apply. Deferred tests stay unverified.
-
-The final integration PR is merged, so the exception is closed. Later
-skill contributions follow the normal one-skill PR process against main, with
-the separate display-label follow-up below limited to cosmetic metadata. Do not use
-the migration branch for further contributions. Any later migration needs its
-own decision. Merge alone does not prove runtime or consumer acceptance, and
-tagging remains a separate release decision.
-
-## Codex display-label follow-up
-
-On 2026-10-10, the owner requested consistent Myst labels and a repository push.
-On 2026-10-11, the owner rejected duplicated prefixes and requested the host
-default. This one follow-up may omit public display_name overrides, remove the
-four display-only files, correct provenance and preview docs, and add the CI
-gate for that policy. It changes no skill method, command name, trigger, or
-invocation policy and does not reopen the migration exception. Later skill
-changes still use one skill per PR. Scope and checks:
-[follow-up task](.scratch/upstream-boundary-refresh/issues/41-preview-docs-menu-labels.md).
+- Trial `retro` on a completed local session. Show a useful result, bound its
+  local behavior, then propose adoption in a separate PR.
+- Expand the Hammer catalog only when a new bundled capability addresses a
+  concrete local use case. An app version bump alone is insufficient.
 
 ## Versioning
 
@@ -139,11 +104,6 @@ Rules live at the top of [CHANGELOG.md](CHANGELOG.md). The short version:
 - **One bump per merge to `main`**, not per commit and not per PR in a stack.
 - **Tag it or don't bump it** is the normal release rule. A manifest bump
   alone is not a published release.
-- **5.6 preview history**: PR #109 used 5.6.0 for owner-approved local
-  testing from 2026-10-20. On 2026-10-29, the owner authorized release
-  finalization, the PR merge, and the 5.6.0 tag/release. This closes the
-  preview exception; future work uses the normal versioning rules. See the
-  [release decision and evidence](docs/upstream-release-candidate-2026-10-09.md#current-status).
 - The number lives in **two** places — `plugins/myst-dev-kit/.claude-plugin/plugin.json`
   and `plugins/myst-dev-kit/.codex-plugin/plugin.json`. `./bump.ps1` updates
   both, checks the CHANGELOG section exists, and tags.

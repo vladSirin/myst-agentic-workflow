@@ -273,7 +273,7 @@ the work stays local and uncommitted.
 
 The owner authorized bumping PR #109 to a 5.6.0 preview, running all tests, and
 updating the local install. Both manifests now use 5.6.0; its changelog stays
-Unreleased. The preview exception is explicit in the version policy. The PR
+Unreleased. The version policy at `59d2a90` recorded the preview exception. The PR
 stays unmerged, and no 5.6 tag or release is authorized.
 
 The published v5.5.0 baseline remains main commit
@@ -295,3 +295,6 @@ package matches this checkout, imported hashes match, and other installed plugin
 records are unchanged. Start a new chat to load it. The existing ledger owns
 the detailed check results and input pins. PR CI will rerun when this update is
 pushed. Preview daily use remains open; no merge, tag, or release is authorized.
+
+For the subsequent release, see the [changelog](../CHANGELOG.md) and
+[v5.6 acceptance limits](upstream-source-verification.md#v56-acceptance-limits).

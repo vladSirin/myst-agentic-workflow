@@ -13,9 +13,9 @@ name: tests
 
 on:
   pull_request:
-    branches: [main, codex/upstream-boundary-refresh]
+    branches: [main]
   push:
-    branches: [main, codex/upstream-boundary-refresh]
+    branches: [main]
   workflow_dispatch:
 
 # A second push to the same PR makes the first run's answer worthless - cancel it.

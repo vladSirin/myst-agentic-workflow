@@ -1,24 +1,18 @@
-## Codex Workspace Setup
+## Project navigation
 
-Two layers:
+Adjust these paths to match the synced project before sharing this file.
 
-**1. Committed core** — arrives with version-control sync, nothing to do: this
-file (the shared baseline — personal preferences go in `~/.codex/AGENTS.md`,
-never here), team docs (`Docs/MustRead/`, `Docs/agents/`), `.claude/rules/`
-(no auto-load under Codex — read the relevant rule file before working in its
-domain).
+- Start with `Docs/MustRead/MustRead_agentic_workflow.md`.
+- Resolve specs and tickets via `Docs/agents/issue-tracker.md`.
+- Check ownership and status in `Docs/agents/triage-labels.md`.
+- Find the glossary and architecture decisions via `Docs/agents/domain.md`.
 
-**2. Dev kit** — the `myst-dev-kit` plugin, installed once per user: all team
-skills. Install (once):
+## Myst Dev Kit
 
-```
-codex plugin marketplace add vladSirin/myst-agentic-workflow
-```
+Register the marketplace with
+`codex plugin marketplace add vladSirin/myst-agentic-workflow`.
+Run `codex plugin add myst-dev-kit@myst` and start a new session.
+For OpenCode, follow the copy-install and invocation steps in SETUP.md.
 
-then `/plugins` → Myst Team Plugins → install `myst-dev-kit` → new session.
-
-### Personal layer (never version-controlled)
-
-`~/.codex/AGENTS.md` (additive). `AGENTS.override.md` REPLACES the project file
-entirely — escape hatch only, not for preferences. Improvements worth sharing
-go back via the package's CONTRIBUTING.md gate.
+See [SETUP.md](https://github.com/vladSirin/myst-agentic-workflow/blob/main/SETUP.md)
+for updates and installation checks.
