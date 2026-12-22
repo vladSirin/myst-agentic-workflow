@@ -346,6 +346,81 @@ class ReviewDecisionEngineTests(unittest.TestCase):
             self.assertEqual(val_proc.returncode, 0, msg=val_proc.stderr)
             self.assertTrue(json.loads(val_proc.stdout)["ok"])
 
+    def test_explicit_blocking_axis_without_blocker_id_prevents_publish(self):
+        base = {
+            "round": 1,
+            "axes": {"Standards": "GREEN", "Spec": "GREEN"},
+            "blocking_axis": "Spec",
+            "preflight_clean": True,
+            "explicit_publish_approval": True,
+        }
+        blocking = self.engine.decide({
+            **base,
+            "headless_reassessment": {
+                "available": True,
+                "same_axis": True,
+                "tier_at_least_original": True,
+                "complete_context": True,
+                "verdict": "BLOCKING",
+            },
+        })
+        self.assertEqual(blocking["action"], "fix")
+        self.assertEqual(blocking["next_axes"], ["Spec"])
+        self.assertEqual(blocking["blockers"], [])
+        self.assertEqual(blocking["next_round"], 2)
+        self.assertFalse(blocking["publish"])
+
+        unavailable = self.engine.decide({
+            **base,
+            "headless_reassessment": {
+                "available": False,
+                "same_axis": False,
+                "tier_at_least_original": False,
+                "complete_context": False,
+                "verdict": None,
+            },
+        })
+        self.assertEqual(unavailable["action"], "pending_reassessment")
+        self.assertFalse(unavailable["publish"])
+
+    def test_mixed_axis_green_reassessment_preserves_author_fixed_re_review(self):
+        res = self.engine.decide({
+            "round": 2,
+            "axes": {"Standards": "BLOCKING", "Spec": "BLOCKING"},
+            "axis_blockers": {"Standards": ["S1"], "Spec": ["Q1"]},
+            "author_fixed": True,
+            "headless_reassessment": {
+                "axis": "Standards",
+                "available": True,
+                "same_axis": True,
+                "tier_at_least_original": True,
+                "complete_context": True,
+                "verdict": "GREEN",
+            },
+        })
+        self.assertEqual(res["action"], "re_review")
+        self.assertEqual(res["next_axes"], ["Spec"])
+        self.assertEqual(res["blockers"], ["Q1"])
+        self.assertEqual(res["next_round"], 3)
+        self.assertFalse(res["publish"])
+
+        still_blocking = self.engine.decide({
+            "round": 2,
+            "axes": {"Standards": "GREEN", "Spec": "BLOCKING"},
+            "axis_blockers": {"Spec": ["Q1"]},
+            "author_fixed": True,
+            "headless_reassessment": {
+                "axis": "Spec",
+                "available": True,
+                "same_axis": True,
+                "tier_at_least_original": True,
+                "complete_context": True,
+                "verdict": "BLOCKING",
+            },
+        })
+        self.assertEqual(still_blocking["action"], "fix")
+        self.assertFalse(still_blocking["publish"])
+
     def test_skill_markdown_uses_bundled_scripts_not_repo_tools(self):
         skill_dirs = ["review-and-submit", "code-review", "pr", "p4-description"]
         for name in skill_dirs:

@@ -81,6 +81,8 @@ def decide(state):
             raise ValueError(f"axis_blockers.{ax} must be a list of non-empty strings")
 
     axes_state = {ax: str(axes.get(ax, "")).strip().upper() for ax in VALID_AXES}
+    if target_axis is not None:
+        axes_state[target_axis] = "BLOCKING"
     open_by_axis = {ax: list(dict.fromkeys(axis_blockers.get(ax, []))) for ax in VALID_AXES}
 
     def blocking_axes():
@@ -106,6 +108,7 @@ def decide(state):
             open_by_axis[target_axis].append(blocker_id)
         axes_state[target_axis] = "BLOCKING"
 
+    headless_blocking = False
     headless = state.get("headless_reassessment")
     if headless is not None:
         if not isinstance(headless, dict):
@@ -115,6 +118,9 @@ def decide(state):
             reassess_axis = target_axis
         elif reassess_axis not in VALID_AXES:
             raise ValueError(f"headless_reassessment.axis must be one of {VALID_AXES} or null")
+        verdict = str(headless.get("verdict") or "").strip().upper()
+        if reassess_axis is not None and verdict == "BLOCKING":
+            axes_state[reassess_axis] = "BLOCKING"
         available = _require_bool(headless, "available")
         same_axis = _require_bool(headless, "same_axis")
         tier_at_least_original = _require_bool(headless, "tier_at_least_original")
@@ -133,16 +139,17 @@ def decide(state):
 
         if headless is not None:
             eligible = available and same_axis and tier_at_least_original and complete_context
-            verdict = str(headless.get("verdict") or "").strip().upper()
             if not eligible or verdict not in ("GREEN", "BLOCKING"):
                 return result("pending_reassessment")
             if verdict == "GREEN":
                 axes_state[reassess_axis] = "GREEN"
                 open_by_axis[reassess_axis] = []
                 blocked = blocking_axes()
+            elif verdict == "BLOCKING":
+                headless_blocking = True
 
         if blocked:
-            action = "re_review" if author_fixed and headless is None else "fix"
+            action = "re_review" if author_fixed and not headless_blocking else "fix"
             return result(action, blocked, round_num + 1)
 
     if ticket_ready_for_human:
