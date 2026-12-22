@@ -40,6 +40,16 @@ and the 5.6.0 tag/release. Future changes use the normal versioning rules.
 checks this file has the matching section, and tags. (Before v5.0.0 the number lived in five
 places; the other three sites no longer exist.)
 
+## [5.8.0] - 2026-12-22 - Executable review engine, upstream refresh, and leaner skills
+
+MINOR: new bundled review scripts, refreshed upstream skill bundles, and leaner local wrappers.
+
+- Bundled the deterministic `review_decision.py` state machine and `check_description.py` validator under `plugins/myst-dev-kit/skills/review-and-submit/scripts/` (with thin `tools/` shims) and pruned redundant prose across `review-and-submit`, `code-review`, `pr`, and `p4-description` while preserving human-approval, preflight, docs-alignment, and Perforce tag guardrails ([PR #148](https://github.com/vladSirin/myst-agentic-workflow/pull/148)). For copy-install consumers, `pr` and `p4-description` now declare `review-and-submit` alongside `agentic-workflow` as a copy dependency.
+- Empirically pruned `weekly-report` skill prose (`-59.2%`, removing redundant `references/DETAILS.md`) while keeping collector, archive, and audit contracts intact ([PR #147](https://github.com/vladSirin/myst-agentic-workflow/pull/147)).
+- Added executable contract validators (`check_description.py`, `check_weekly_report.py`), extended review protocol probes to 24 cases, hardened `bump.ps1` (annotated tags, manifest-only commits, `HEAD:CHANGELOG.md` preflight), `retire-legacy.ps1` (committed-journal guard), and `release.yml` (manifest/tag match, unit tests, and upstream verification), resolved human-approval and Spec-skip contradictions, and pruned 92 obsolete historical files ([PR #146](https://github.com/vladSirin/myst-agentic-workflow/pull/146)).
+- Defined the stateless headless reassessment contract across `code-review` and `review-and-submit` ([PR #142](https://github.com/vladSirin/myst-agentic-workflow/pull/142)), refreshed 12 imported Matt Pocock skills (including `code-review` and `implement-spec`) to pinned commit `6634aff3` ([PR #143](https://github.com/vladSirin/myst-agentic-workflow/pull/143), [PR #144](https://github.com/vladSirin/myst-agentic-workflow/pull/144)), refreshed `README.md` status and layout ([PR #145](https://github.com/vladSirin/myst-agentic-workflow/pull/145)), and added the unified Myst Dev Kit logo and banner (`62d40cb`).
+- Preserved all `references/upstream/**` files byte-for-byte against their pinned sources.
+
 ## [5.7.0] - 2026-12-01 - Fresh reviews, leaner skills, and weekly reports
 
 - Code review starts the Standards and Spec reviewers with fresh context. Fixes
