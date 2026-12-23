@@ -469,7 +469,7 @@ class WeeklyReportTests(unittest.TestCase):
             kinds = {item["kind"] for item in res["wip_active"]}
             self.assertEqual(kinds, {"working_tree", "branch", "stash"})
 
-    def test_collect_token_usage_across_three_hosts_and_cross_file_claude_dedup(self):
+    def test_collect_token_usage_across_supported_hosts(self):
         tz = timezone(timedelta(hours=8))
         now = datetime(2026, 11, 27, 13, 0, 0, tzinfo=tz)
         since = now - timedelta(days=7)
@@ -525,24 +525,6 @@ class WeeklyReportTests(unittest.TestCase):
                 encoding="utf-8",
             )
 
-            # Claude Code: same requestId across files with partial vs final snapshot must produce identical totals regardless of order.
-            claude_dir = base / "claude" / "projects" / "proj"
-            claude_dir.mkdir(parents=True)
-            partial_row = json.dumps({
-                "cwd": "",
-                "timestamp": (now - timedelta(hours=3, minutes=1)).isoformat(),
-                "requestId": "req-1",
-                "message": {"model": "claude-sonnet-4", "usage": {"input_tokens": 10_000, "cache_creation_input_tokens": 5_000, "cache_read_input_tokens": 50_000, "output_tokens": 0}},
-            }) + "\n"
-            final_row = json.dumps({
-                "cwd": str(ws),
-                "timestamp": (now - timedelta(hours=3)).isoformat(),
-                "requestId": "req-1",
-                "message": {"model": "claude-sonnet-4", "usage": {"input_tokens": 10_000, "cache_creation_input_tokens": 5_000, "cache_read_input_tokens": 50_000, "output_tokens": 4_000}},
-            }) + "\n"
-            (claude_dir / "a_final.jsonl").write_text(final_row, encoding="utf-8")
-            (claude_dir / "z_partial.jsonl").write_text(partial_row, encoding="utf-8")
-
             res = ctu.collect_all_usage(
                 since_dt=since,
                 until_dt=now,
@@ -551,14 +533,13 @@ class WeeklyReportTests(unittest.TestCase):
                 completed_count=2,
                 ag_root=ag_root,
                 codex_root=base / "codex",
-                claude_root=base / "claude",
             )
 
             ws_data = res["workspace"]
-            self.assertEqual(ws_data["uncached_input"], 215_000)
-            self.assertEqual(ws_data["cached_input"], 1_850_000)
-            self.assertEqual(ws_data["output"], 64_000)
-            self.assertEqual(ws_data["by_tool"]["claude_code"]["turns"], 1)
+            self.assertEqual(ws_data["uncached_input"], 200_000)
+            self.assertEqual(ws_data["cached_input"], 1_800_000)
+            self.assertEqual(ws_data["output"], 60_000)
+            self.assertEqual(set(ws_data["by_tool"].keys()), {"antigravity", "codex"})
             self.assertGreater(ws_data["cache_savings_usd"], 0)
             self.assertEqual(res["efficiency"]["completed_count"], 2)
             self.assertEqual(res["efficiency"]["scope"], "workspace")
@@ -574,22 +555,26 @@ class WeeklyReportTests(unittest.TestCase):
         end = datetime(2026, 11, 23, tzinfo=timezone.utc)
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            claude_root = root / "claude"
-            claude_project = claude_root / "projects" / "other"
-            claude_project.mkdir(parents=True)
-            (claude_project / "session.jsonl").write_text(
-                json.dumps({
-                    "cwd": str(root / "OtherRepo"),
-                    "timestamp": "2026-11-22T12:00:00+00:00",
-                    "requestId": "req-other",
-                    "message": {"model": "claude-sonnet-4", "usage": {"input_tokens": 120, "output_tokens": 20}},
-                }) + "\n",
+            sessions = root / "codex" / "sessions"
+            sessions.mkdir(parents=True)
+            (sessions / "session.jsonl").write_text(
+                "\n".join([
+                    json.dumps({"type": "session_meta", "payload": {"cwd": str(root / "OtherRepo")}}),
+                    json.dumps({"type": "turn_context", "payload": {"model": "gpt-6.2-sol"}}),
+                    json.dumps({
+                        "timestamp": "2026-11-22T12:00:00+00:00",
+                        "type": "event_msg",
+                        "payload": {"type": "token_count", "info": {"total_token_usage": {
+                            "input_tokens": 120, "output_tokens": 20,
+                        }}},
+                    }),
+                ]) + "\n",
                 encoding="utf-8",
             )
             options = {
                 "since_dt": start, "until_dt": end,
                 "pricing_path": SCRIPTS_DIR / "pricing.json", "completed_count": 2,
-                "ag_root": root / "ag", "codex_root": root / "codex", "claude_root": claude_root,
+                "ag_root": root / "ag", "codex_root": root / "codex",
             }
             scoped = ctu.collect_all_usage(workspace=str(root / "TargetRepo"), **options)
             unscoped = ctu.collect_all_usage(workspace="", **options)
@@ -909,42 +894,10 @@ class WeeklyReportTests(unittest.TestCase):
             self.assertIn(saved_path.name, index_text)
             self.assertNotIn(expired.name, index_text)
 
-    def test_claude_tied_snapshots_are_order_invariant(self):
-        tz = timezone.utc
-        start = datetime(2026, 11, 20, tzinfo=tz)
-        end = datetime(2026, 11, 27, tzinfo=tz)
+    def test_pricing_excludes_anthropic_models(self):
         pricing = json.loads((SCRIPTS_DIR / "pricing.json").read_text(encoding="utf-8"))
-
-        def make_row(uncached, cached, cwd):
-            return json.dumps({
-                "cwd": cwd,
-                "timestamp": "2026-11-25T12:00:00+00:00",
-                "requestId": "req-tie",
-                "message": {"model": "claude-sonnet-4", "usage": {"input_tokens": uncached, "cache_read_input_tokens": cached, "output_tokens": 2000}},
-            }) + "\n"
-
-        with tempfile.TemporaryDirectory() as tmp:
-            base = Path(tmp)
-            ws = base / "TargetRepo"
-            ws.mkdir()
-            cdir = base / "claude" / "projects" / "p"
-            cdir.mkdir(parents=True)
-            (cdir / "a.jsonl").write_text(make_row(100_000, 0, ""), encoding="utf-8")
-            (cdir / "b.jsonl").write_text(make_row(0, 100_000, str(ws)), encoding="utf-8")
-
-            agg1 = ctu.ScopeAggregator(pricing)
-            ws1 = ctu.ScopeAggregator(pricing)
-            with patch.object(ctu.os, "walk", return_value=[(str(cdir), [], ["a.jsonl", "b.jsonl"])]):
-                ctu.collect_claude_code(start, end, tz, ctu.normalize_path(str(ws)), base / "claude", ws1, agg1)
-
-            agg2 = ctu.ScopeAggregator(pricing)
-            ws2 = ctu.ScopeAggregator(pricing)
-            with patch.object(ctu.os, "walk", return_value=[(str(cdir), [], ["b.jsonl", "a.jsonl"])]):
-                ctu.collect_claude_code(start, end, tz, ctu.normalize_path(str(ws)), base / "claude", ws2, agg2)
-
-            self.assertEqual(agg1.to_dict(), agg2.to_dict())
-            self.assertEqual(ws1.to_dict(), ws2.to_dict())
-            self.assertEqual(ws1.to_dict()["cached_input"], 100_000)
+        for rule in pricing["rules"]:
+            self.assertNotRegex(rule["pattern"].lower(), r"claude|anthropic|opus|sonnet|haiku")
 
 
 if __name__ == "__main__":

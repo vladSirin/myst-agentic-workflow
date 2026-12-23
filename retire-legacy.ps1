@@ -19,13 +19,6 @@
 #   4. Generated reviewer agents: ~/.codex/agents/architecture-reviewer.toml
 #      and radical-design-critic.toml, and the opencode-generated
 #      ~/.config/opencode/agents/myst/ directory.
-#   5. Claude install registry (~/.claude/plugins/installed_plugins.json):
-#      REPORT-ONLY check for the pre-v4.50.0 duplicate-scope record condition
-#      the retired v4 converge script used to fix. Prints recovery
-#      instructions; never edits the registry.
-#   6. Optional (-PruneCache): old myst-dev-kit versions in the Claude plugin
-#      cache (~/.claude/plugins/cache/myst/myst-dev-kit/) -- keeps the newest.
-#      Reported always; deleted only with the switch.
 #
 # The synthetic fixture retire-legacy.fixture.json beside this script is a
 # committed:false journal for testing the guard: put it in a scratch
@@ -34,8 +27,7 @@ param(
     [switch] $WhatIf,
     [string] $WorkspaceRoot = '',    # skip p4 discovery, scan this tree
     [string] $OpenCodeConfig = '',   # config path override (tests)
-    [string] $HomeDir = '',          # HOME override (tests) - scopes steps 2-6
-    [switch] $PruneCache
+    [string] $HomeDir = ''           # HOME override (tests) - scopes steps 2-4
 )
 
 $ErrorActionPreference = 'Stop'
@@ -201,61 +193,6 @@ foreach ($name in @('architecture-reviewer', 'radical-design-critic')) {
     $toml = Join-Path $HomeDir ('.codex/agents/' + $name + '.toml')
     if (Test-Path $toml) {
         Act ("delete generated Codex agent " + $toml) { Remove-Item -Force $toml }.GetNewClosure()
-    }
-}
-
-# --- 5. Claude install registry (report only - never edited here) -----------
-$reg = Join-Path $HomeDir '.claude/plugins/installed_plugins.json'
-if (Test-Path $reg) {
-    $dupes = @()
-    $regOk = $true
-    try {
-        $regData = [IO.File]::ReadAllText($reg) | ConvertFrom-Json
-        if ($regData.PSObject.Properties['plugins']) {
-            foreach ($p in $regData.plugins.PSObject.Properties) {
-                $records = @($p.Value)
-                if ($records.Count -gt 1) {
-                    $scopes = @($records | ForEach-Object { $_.scope }) -join ', '
-                    $dupes += ("{0} ({1} records: {2})" -f $p.Name, $records.Count, $scopes)
-                }
-            }
-        }
-    } catch {
-        $regOk = $false
-        Say ("Install registry at {0} could not be read - duplicate-record check skipped." -f $reg)
-    }
-    if ($regOk -and $dupes.Count -gt 0) {
-        Say 'Install registry holds more than one record for the same plugin id (the'
-        Say 'pre-v4.50.0 condition: which record wins is decided by stored order, silently).'
-        Say 'This script never edits the registry. Recover the v4 converge script from'
-        Say 'git history and run it (dry-run by default, -Apply to act):'
-        Say '  git show 2ad8ac3:scripts/migrate-project-scope-installs.ps1 > converge.ps1'
-        Say '(2ad8ac3 is the v4.50.1 release commit; the v4.50.x releases were never tagged.)'
-        Say 'ORDER MATTERS: converge only AFTER your project has removed any committed'
-        Say 'enabledPlugins entries and that removal has synced to your workspace -'
-        Say 'converging first lets the next session recreate the records you just removed.'
-        Say 'Affected ids:'
-        foreach ($d in $dupes) { Say ('  ' + $d) }
-    }
-}
-
-# --- 6. Claude plugin cache (report always, prune only on -PruneCache) ------
-$cache = Join-Path $HomeDir '.claude/plugins/cache/myst/myst-dev-kit'
-if (Test-Path $cache) {
-    $versions = @(Get-ChildItem -Path $cache -Directory | Sort-Object {
-        $parts = $_.Name.Split('.')
-        if ($parts.Count -eq 3) { [int]$parts[0] * 1000000 + [int]$parts[1] * 1000 + [int]$parts[2] } else { -1 }
-    })
-    if ($versions.Count -gt 1) {
-        $old = @($versions | Select-Object -First ($versions.Count - 1))
-        Say ("Plugin cache holds {0} versions; {1} old one(s) prunable (newest kept: {2})." -f $versions.Count, $old.Count, $versions[-1].Name)
-        if ($PruneCache) {
-            foreach ($v in $old) {
-                Act ("prune cached version " + $v.FullName) { Remove-Item -Recurse -Force $v.FullName }.GetNewClosure()
-            }
-        } else {
-            Say '  (re-run with -PruneCache to delete them)'
-        }
     }
 }
 

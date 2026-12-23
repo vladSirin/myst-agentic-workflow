@@ -41,7 +41,7 @@ formatter with [description evidence](DESCRIPTION-EVIDENCE.md).
 
 ## Mandatory preflight before publication
 
-1. Run the project validators configured in the target repo's `CLAUDE.md`,
+1. Run the project validators configured in the target repo's
    `AGENTS.md` or scripts. Explicitly state if none are defined. Report any
    warning or non-zero exit, fix the cause and rerun.
 2. If the changeset includes `.md` or `.txt` files, run one focused docs-alignment

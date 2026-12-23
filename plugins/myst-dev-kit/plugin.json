@@ -1,0 +1,17 @@
+{
+    "name": "myst-dev-kit",
+    "displayName": "Myst Dev Kit",
+    "version": "5.8.0",
+    "description": "Shared skills for agentic delivery, engineering discipline, and two-axis code review across Git and Perforce workflows.",
+    "logo": "assets/logo.svg",
+    "author": {
+        "name": "Sirin"
+    },
+    "homepage": "https://github.com/vladSirin/myst-agentic-workflow",
+    "repository": "https://github.com/vladSirin/myst-agentic-workflow",
+    "suggestedPrompts": [
+        "Follow agentic-workflow to plan and spec this feature",
+        "Design and implement this change test-first with tdd",
+        "Run a two-axis code review on my current changes"
+    ]
+}

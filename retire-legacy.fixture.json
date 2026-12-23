@@ -1,11 +1,11 @@
-﻿{
+{
     "schema": 1,
     "operation": "install",
     "startedUtc": "2026-07-02T09:14:33Z",
     "committed": false,
     "openedFiles": [
-        "//UEPrototype/main/CLAUDE.md",
-        "//UEPrototype/main/.claude/settings.json"
+        "//UEPrototype/main/AGENTS.md",
+        "//UEPrototype/main/.codex/config.toml"
     ],
     "stages": [
         ".scratch/install-20260702-091433.agentic-stage"

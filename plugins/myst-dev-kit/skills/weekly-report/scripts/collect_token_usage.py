@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Read-only collector for local Antigravity, Codex CLI, and Claude Code token usage & API-equivalent value."""
+"""Read-only collector for local Antigravity and Codex CLI token usage & API-equivalent value."""
 
 import argparse
 import json
@@ -178,7 +178,6 @@ class ScopeAggregator:
         self.by_tool = {
             "antigravity": make_bucket(),
             "codex": make_bucket(),
-            "claude_code": make_bucket(),
         }
         self.by_tier = {}
 
@@ -387,117 +386,6 @@ def collect_codex(
         caveats.append(f"{compressed_skipped} compressed Codex .jsonl.zst session file(s) with recent mtime were not decompressed.")
 
 
-def _merge_cwd(prev_cwd: str, new_cwd: str, ws_norm: str) -> str:
-    if ws_norm:
-        p_match = bool(prev_cwd and is_same_or_subpath(normalize_path(prev_cwd), ws_norm))
-        n_match = bool(new_cwd and is_same_or_subpath(normalize_path(new_cwd), ws_norm))
-        if p_match and n_match:
-            return min(prev_cwd, new_cwd)
-        if p_match:
-            return prev_cwd
-        if n_match:
-            return new_cwd
-    candidates = [c for c in (prev_cwd, new_cwd) if c]
-    return min(candidates) if candidates else ""
-
-
-def collect_claude_code(
-    since_dt: datetime,
-    until_dt: datetime,
-    local_tz,
-    ws_norm: str,
-    claude_root: Path,
-    ws_agg: ScopeAggregator | None,
-    all_agg: ScopeAggregator,
-):
-    projects_dir = claude_root / "projects"
-    if not projects_dir.is_dir():
-        return
-
-    since_ts = since_dt.timestamp()
-    # Deduplicate real requestIds deterministically across all scanned logs,
-    # invariant to file traversal order for totals, workspace attribution, and session ID.
-    requests: dict[str, tuple[tuple[float, int, int, int, int, str], str, str, int, int, int, str]] = {}
-
-    jsonl_paths = sorted(
-        (Path(root) / fn for root, _, files in os.walk(projects_dir) for fn in files if fn.endswith(".jsonl")),
-        key=str,
-    )
-
-    for fpath in jsonl_paths:
-        try:
-            if fpath.stat().st_mtime < since_ts:
-                continue
-        except OSError:
-            continue
-
-        session_cwd = ""
-        sid = str(fpath)
-
-        try:
-            with open(fpath, "r", encoding="utf-8", errors="replace") as f:
-                for idx, line in enumerate(f):
-                    if '"usage"' not in line and '"cwd"' not in line:
-                        continue
-                    try:
-                        obj = json.loads(line)
-                    except Exception:
-                        continue
-                    if not session_cwd and obj.get("cwd"):
-                        session_cwd = str(obj.get("cwd"))
-                    msg = obj.get("message")
-                    if not isinstance(msg, dict):
-                        continue
-                    usage = msg.get("usage")
-                    if not isinstance(usage, dict):
-                        continue
-                    ts = obj.get("timestamp")
-                    if not ts:
-                        continue
-                    try:
-                        dt = parse_dt(str(ts), local_tz)
-                    except Exception:
-                        continue
-                    if dt < since_dt or dt > until_dt:
-                        continue
-
-                    uncached = max(
-                        0,
-                        int(usage.get("input_tokens") or 0) + int(usage.get("cache_creation_input_tokens") or 0),
-                    )
-                    cached = max(0, int(usage.get("cache_read_input_tokens") or 0))
-                    output = max(0, int(usage.get("output_tokens") or 0))
-                    if uncached == 0 and cached == 0 and output == 0:
-                        continue
-
-                    model = str(msg.get("model") or "unknown")
-                    raw_req_id = obj.get("requestId")
-                    dedup_key = f"req:{raw_req_id}" if raw_req_id else f"file:{sid}:line:{idx}"
-                    entry_cwd = str(obj.get("cwd") or session_cwd or "")
-                    rank_key = (dt.timestamp(), uncached + cached + output, output, cached, uncached, model)
-
-                    prev = requests.get(dedup_key)
-                    if prev is None:
-                        requests[dedup_key] = (rank_key, sid, model, uncached, cached, output, entry_cwd)
-                    else:
-                        prev_rank, prev_sid, prev_model, prev_uncached, prev_cached, prev_out, prev_cwd = prev
-                        merged_sid = min(prev_sid, sid)
-                        merged_cwd = _merge_cwd(prev_cwd, entry_cwd, ws_norm)
-                        if rank_key > prev_rank:
-                            requests[dedup_key] = (rank_key, merged_sid, model, uncached, cached, output, merged_cwd)
-                        else:
-                            requests[dedup_key] = (prev_rank, merged_sid, prev_model, prev_uncached, prev_cached, prev_out, merged_cwd)
-        except OSError:
-            continue
-
-    for _, sid, model, uncached, cached, output, entry_cwd in requests.values():
-        all_agg.record("claude_code", sid, model, 1, uncached, cached, output, 0)
-        if ws_agg is not None and ws_norm:
-            cwd_norm = normalize_path(entry_cwd)
-            if is_same_or_subpath(cwd_norm, ws_norm):
-                ws_agg.record("claude_code", sid, model, 1, uncached, cached, output, 0)
-
-
 def collect_all_usage(
     since_dt: datetime,
     until_dt: datetime,
@@ -506,7 +394,6 @@ def collect_all_usage(
     completed_count: int = 0,
     ag_root: Path | None = None,
     codex_root: Path | None = None,
-    claude_root: Path | None = None,
 ) -> dict:
     local_tz = until_dt.tzinfo
     script_dir = Path(__file__).resolve().parent
@@ -541,15 +428,6 @@ def collect_all_usage(
         all_agg,
         caveats,
     )
-    collect_claude_code(
-        since_dt,
-        until_dt,
-        local_tz,
-        ws_norm,
-        claude_root or Path(os.path.expanduser("~/.claude")),
-        ws_agg,
-        all_agg,
-    )
 
     ws_dict = ws_agg.to_dict() if ws_agg is not None else None
     all_dict = all_agg.to_dict()
@@ -583,7 +461,7 @@ def collect_all_usage(
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Collect local Antigravity, Codex CLI, and Claude Code token usage.")
+    parser = argparse.ArgumentParser(description="Collect local Antigravity and Codex CLI token usage.")
     parser.add_argument("--since", default="", help="Start local timestamp (ISO or 'YYYY-MM-DD HH:MM')")
     parser.add_argument("--until", default="", help="End local timestamp (ISO or 'YYYY-MM-DD HH:MM')")
     parser.add_argument("--days", type=int, default=7, help="Rolling lookback in days from current local hour")

@@ -7,7 +7,7 @@ The unit of review is the unit of installation.
 ## The gate, end to end
 
 1. **Author local behavior where you'll use it.** Write or improve the skill in your consumer
-   project first (personal-scope `.claude/skills/...`) and dogfood it in real
+   project first (personal-scope `~/.agents/skills/...`) and dogfood it in real
    sessions before proposing it.
 2. **Keep source and local integration separate.** Import the complete selected
    upstream skill at a recorded revision, unchanged in bytes. The sole packaged
@@ -23,13 +23,15 @@ The unit of review is the unit of installation.
    PRs get asked to split — a reviewer must be able to hold the whole change.
 4. **Pass the mechanical bar.** CI (`.github/workflows/tests.yml`) runs the
    PowerShell 5.1 parse gate, the ASCII/BOM gate, and the lint job (SKILL.md
-   frontmatter validity, version agreement across the two manifests, README
+   frontmatter validity, version agreement across `plugins/myst-dev-kit/plugin.json`
+   and `plugins/myst-dev-kit/.codex-plugin/plugin.json`, README
    install one-liners present, default Codex display naming, dead-reference grep).
    The upstream-source job
    also runs source-verifier acceptance tests and independent pinned-source
    verification; PRs targeting main require complete source records. Run
-   `claude plugin validate ./plugins/myst-dev-kit` and
-   `claude plugin validate .` locally before pushing.
+   `python -m unittest discover -s tests -p "test_*.py" -v`,
+   `agy plugin validate ./plugins/myst-dev-kit --strict --json`, and
+   `python tools/verify_upstream.py --require-complete` locally before pushing.
 5. **Pass the review bar** — the reviewer (project lead, or anyone with
    believability on the topic) checks the checklist below and approves.
    Fix-and-re-push until green.
@@ -38,7 +40,7 @@ The unit of review is the unit of installation.
    `.github/workflows/release.yml` turns every
    `v*` tag into a GitHub Release with that version's CHANGELOG section as the
    body.
-7. Consumers receive it on their next plugin update (Claude/Codex) or
+7. Consumers receive it on their next Codex plugin update, Antigravity reinstall, or
    `npx skills add` re-run.
 
 ## Per-skill review checklist
@@ -104,9 +106,10 @@ Rules live at the top of [CHANGELOG.md](CHANGELOG.md). The short version:
 - **One bump per merge to `main`**, not per commit and not per PR in a stack.
 - **Tag it or don't bump it** is the normal release rule. A manifest bump
   alone is not a published release.
-- The number lives in **two** places — `plugins/myst-dev-kit/.claude-plugin/plugin.json`
-  and `plugins/myst-dev-kit/.codex-plugin/plugin.json`. `./bump.ps1` updates
-  both, checks the CHANGELOG section exists, and tags.
+- The version lives in two places — `plugins/myst-dev-kit/plugin.json` and
+  `plugins/myst-dev-kit/.codex-plugin/plugin.json`.
+  `./bump.ps1` checks the CHANGELOG section and updates both manifests.
+  With `-Commit`, it also creates the release commit and tag.
 
 ## Larger changes
 

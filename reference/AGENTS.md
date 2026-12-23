@@ -9,10 +9,11 @@ Adjust these paths to match the synced project before sharing this file.
 
 ## Myst Dev Kit
 
-Register the marketplace with
-`codex plugin marketplace add vladSirin/myst-agentic-workflow`.
-Run `codex plugin add myst-dev-kit@myst` and start a new session.
-For OpenCode, follow the copy-install and invocation steps in SETUP.md.
+- **Antigravity** — From the root of a Myst Dev Kit clone, run
+  `agy plugin install ./plugins/myst-dev-kit`.
+- **Codex** — Run `codex plugin marketplace add vladSirin/myst-agentic-workflow`,
+  then `codex plugin add myst-dev-kit@myst` and start a new session.
+- **OpenCode** — Follow the copy-install and invocation steps in SETUP.md.
 
 See [SETUP.md](https://github.com/vladSirin/myst-agentic-workflow/blob/main/SETUP.md)
 for updates and installation checks.

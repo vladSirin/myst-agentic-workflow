@@ -57,7 +57,7 @@ upstream workflow.
 
 Before creating or updating specs, tickets, or workflow state, resolve and read
 the project's workflow guide, tracker, and triage model through its applicable
-AGENTS.md / CLAUDE.md or existing scoped spec. Read the project's domain docs
+AGENTS.md or existing scoped spec. Read the project's domain docs
 before naming concepts and relevant ADRs before architecture changes. Missing
 or conflicting configuration must be resolved before dependent writes.
 

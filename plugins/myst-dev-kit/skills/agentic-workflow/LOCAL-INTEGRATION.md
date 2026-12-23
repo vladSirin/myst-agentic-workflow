@@ -8,7 +8,7 @@ the archived source to encode them.
 ## Resolve the target and project pointers
 
 Use the repository and work area the user is changing, not the devkit checkout
-or a reference repository. Read its applicable AGENTS.md / CLAUDE.md and the
+or a reference repository. Read its applicable AGENTS.md and the
 project docs they identify. Honor a path base stated by the project. Resolve
 relative Markdown links from their declaring doc. If a plain-text path's base
 is unclear, confirm it before dependent writes rather than guessing.

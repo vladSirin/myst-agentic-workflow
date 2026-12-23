@@ -121,7 +121,7 @@ jobs:
           "All .ps1 files are ASCII with no BOM."
 
   # The library's own consistency: skill frontmatter, manifest version
-  # agreement, install one-liners, and no references to retired machinery.
+  # and license, install one-liners, and no references to retired machinery.
   lint:
     runs-on: windows-latest
     timeout-minutes: 10
@@ -178,13 +178,20 @@ jobs:
           if ($overrides) { throw "Public display_name overrides: $($overrides -join ', ')" }
           "Public Codex metadata uses host default labels."
 
-      - name: The two plugin manifests agree on the version
+      - name: Plugin manifest version and license
         shell: pwsh
         run: |
-          $a = (Get-Content -Raw plugins/myst-dev-kit/.claude-plugin/plugin.json | ConvertFrom-Json).version
-          $b = (Get-Content -Raw plugins/myst-dev-kit/.codex-plugin/plugin.json | ConvertFrom-Json).version
-          if ($a -ne $b) { throw "version disagreement: .claude-plugin says $a, .codex-plugin says $b" }
-          "Both manifests: $a"
+          $antigravity = Get-Content -Raw plugins/myst-dev-kit/plugin.json | ConvertFrom-Json
+          $codex = Get-Content -Raw plugins/myst-dev-kit/.codex-plugin/plugin.json | ConvertFrom-Json
+          foreach ($manifest in @($antigravity, $codex)) {
+              if ($manifest.name -isnot [string] -or $manifest.name -cne 'myst-dev-kit') { throw "Invalid plugin name" }
+              if ($manifest.version -isnot [string] -or $manifest.version -notmatch '^\d+\.\d+\.\d+$') { throw "Invalid plugin version" }
+          }
+          if ($antigravity.version -cne $codex.version) { throw "Plugin versions differ" }
+          if ($codex.license -cne 'LicenseRef-MITNC-1.0') { throw "Invalid plugin license" }
+          foreach ($path in @('.claude-plugin', 'plugins/myst-dev-kit/.claude-plugin')) {
+              if (Test-Path -LiteralPath $path) { throw "Unexpected plugin directory: $path" }
+          }
 
       - name: README carries every install one-liner
         shell: pwsh
@@ -192,7 +199,7 @@ jobs:
           $readme = Get-Content -Raw README.md
           $missing = 0
           foreach ($needle in @(
-              '/plugin install myst-dev-kit@myst',
+              'agy plugin install ./plugins/myst-dev-kit',
               'codex plugin add myst-dev-kit@myst',
               'npx skills add vladSirin/myst-agentic-workflow')) {
               if (-not $readme.Contains($needle)) {

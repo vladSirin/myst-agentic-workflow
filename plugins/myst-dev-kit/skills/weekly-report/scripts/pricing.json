@@ -31,27 +31,6 @@
       "output": 10.00
     },
     {
-      "pattern": "claude-opus",
-      "label": "Claude · Opus",
-      "input": 15.00,
-      "cached_input": 1.50,
-      "output": 75.00
-    },
-    {
-      "pattern": "claude-sonnet",
-      "label": "Claude · Sonnet",
-      "input": 3.00,
-      "cached_input": 0.30,
-      "output": 15.00
-    },
-    {
-      "pattern": "claude-haiku",
-      "label": "Claude · Haiku",
-      "input": 0.80,
-      "cached_input": 0.08,
-      "output": 4.00
-    },
-    {
       "pattern": "codex-auto-review",
       "label": "Codex CLI · Auto-Review",
       "input": 0.50,

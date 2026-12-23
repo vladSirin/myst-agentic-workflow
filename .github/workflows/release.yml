@@ -27,9 +27,8 @@ jobs:
         run: |
           $version = $env:GITHUB_REF_NAME.Substring(1)
           foreach ($path in @(
-              'plugins/myst-dev-kit/.claude-plugin/plugin.json',
-              'plugins/myst-dev-kit/.codex-plugin/plugin.json'
-          )) {
+              'plugins/myst-dev-kit/plugin.json',
+              'plugins/myst-dev-kit/.codex-plugin/plugin.json')) {
               $manifest = Get-Content -Raw -LiteralPath $path | ConvertFrom-Json
               if ($manifest.version -isnot [string] -or $manifest.version -cne $version) {
                   throw "Tag $env:GITHUB_REF_NAME does not match $path version '$($manifest.version)'"

@@ -35,11 +35,10 @@ Ask the user clarifying questions if needed to understand:
 
 ### Step 2: Create the Document
 
-> **Naming rules**: If the project defines a document-standard rule (e.g.
-> `.claude/rules/DocumentStandard.md`), follow it for the full naming convention and lifecycle.
+> **Naming rules**: If the project defines a document-standard rule (e.g. a DocumentStandard rule file), follow it for the full naming convention and lifecycle.
 
 > **Search before you create.** Glob `plan_*.md`, `design_*.md`, `guide_*.md` under the
-> game Docs dir named in the project's CLAUDE.md and
+> game Docs dir named in the project's AGENTS.md and
 > `.scratch/*/spec.md` for the feature, system, or phase name first. If a related document
 > exists, extend it — update status, add sections, keep its history — rather than opening a
 > second one. Two documents for one feature don't error; they split the source of truth, and
@@ -162,7 +161,7 @@ When the user approves the design:
 
 **User**: "Let's design a dialogue system for NPCs"
 
-**Claude**:
+**Agent**:
 1. Creates `design_npc_dialogue_system_WIP.md` in the game Docs dir
 2. Fills in template with dialogue system design
 3. Presents it to the user
@@ -173,7 +172,7 @@ When the user approves the design:
 
 ## Notes
 
-- Always check existing docs in the game Docs dir (named in the project's CLAUDE.md) for related designs before starting
-- Reference the project's designated reference codebase, if CLAUDE.md names one, for established patterns
+- Always check existing docs in the game Docs dir (named in the project's AGENTS.md) for related designs before starting
+- Reference the project's designated reference codebase, if AGENTS.md names one, for established patterns
 - Follow the project's established architecture patterns (event systems, subsystems, etc.)
 - Keep designs LD-friendly as per project philosophy

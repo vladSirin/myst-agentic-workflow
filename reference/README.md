@@ -4,8 +4,7 @@ Merge the relevant snippets into the project's existing instructions.
 Adjust paths and fill in project choices before use. Live project guidance
 takes precedence over these examples.
 
-- [Claude Code](claude/CLAUDE.md) and [Codex/OpenCode](codex/AGENTS.md) provide
-  project pointers and link to [setup](../SETUP.md).
+- [AGENTS.md](AGENTS.md) provides project pointers for Antigravity, Codex, and OpenCode and links to [setup](../SETUP.md).
 - The [workflow map](docs/MustRead/MustRead_agentic_workflow.md) directs
   contributors to local guidance and verification commands.
 - Configure the [issue tracker](docs/agents/issue-tracker.md),

@@ -1,4 +1,4 @@
-# Team Setup — AI Tooling (Claude Code + Codex + OpenCode)
+# Team Setup — AI Tooling (Antigravity + Codex + OpenCode)
 
 How to get the Myst team's AI setup on your machine, whichever tool(s) you use.
 
@@ -6,23 +6,25 @@ How to get the Myst team's AI setup on your machine, whichever tool(s) you use.
 
 | Layer | Delivered by | Contains |
 |---|---|---|
-| **Committed core** | Perforce sync (automatic) | Team `CLAUDE.md`/`AGENTS.md`, `.claude/settings.json` (hooks + marketplace registration), rules, hook scripts, team docs (`Docs/MustRead`, `Docs/agents`) |
+| **Committed core** | Perforce sync (automatic) | Team `AGENTS.md`, `.agents/`, rules, hook scripts, team docs (`Docs/MustRead`, `Docs/agents`) |
 | **Dev kit** | the `myst-dev-kit` plugin (this repo) | the skills library — delivery workflow, publication protocols, engineering/productivity skills, the vendored code-review engine |
-| **Personal layer** | you, outside Perforce | `~/.claude/`, `CLAUDE.local.md`, `.claude/settings.local.json`, personal skills/plugins |
+| **Personal layer** | you, outside Perforce | `~/.gemini/config/` (plugins/skills), `~/.codex/AGENTS.md`, personal skills/plugins |
 
 Governance is **advisory everywhere**: nothing blocks your work; the server-side
 audit reports non-compliant submits to Feishu `#cl-audit` after the fact.
 
 ## Install (once per user, per tool)
 
-- **Claude Code**: type `/plugin install myst-dev-kit@myst` into the chat box,
-  then restart the session. No `marketplace add` step inside team projects — the
-  committed `.claude/settings.json` pre-registers the `myst` marketplace via
-  `extraKnownMarketplaces`, and that is the only thing it pre-registers (plugins
-  like `context7` come from the built-in `claude-plugins-official` marketplace).
-  **Nothing installs itself when you trust the repo** — there is no plugin
-  prompt to accept. Outside a team project, register first:
-  `claude plugin marketplace add vladSirin/myst-agentic-workflow`.
+- **Antigravity** reads project `AGENTS.md` natively. Install from a local clone.
+
+  ```text
+  git clone https://github.com/vladSirin/myst-agentic-workflow.git
+  cd myst-agentic-workflow
+  agy plugin validate ./plugins/myst-dev-kit --strict --json
+  agy plugin install ./plugins/myst-dev-kit
+  agy plugin list --json
+  ```
+
 - **Codex**:
 
   ```
@@ -96,10 +98,10 @@ for this custom template remain unverified.
 
 ## Update
 
-- **Claude Code** — two steps, then restart:
-  `claude plugin marketplace update myst` then
-  `claude plugin update myst-dev-kit@myst`. The marketplace refresh alone moves
-  nothing you have installed.
+- **Antigravity** — Run `git pull` in your clone. Back up any personal edits
+  under `~/.gemini/config/plugins/myst-dev-kit` outside the plugin directory.
+  There is no `agy plugin update` subcommand. Run `agy plugin uninstall myst-dev-kit`,
+  then `agy plugin install ./plugins/myst-dev-kit`.
 - **Codex** — one step: `codex plugin marketplace upgrade`. There is no separate
   plugin-update subcommand. This refreshes Git marketplace snapshots. For a
   marketplace registered from a local path, re-run
@@ -127,36 +129,31 @@ If this machine had the v4 kit (installer scripts, the dedicated clone at
 1. Fetch `retire-legacy.ps1` from this repo and run it with `-WhatIf`
    (report-only), then without. It refuses to touch state it cannot prove
    committed and backs up configs before writing.
-2. Run your tool's install one-liner above.
-3. If step 1's report flags duplicate install records in
-   `~/.claude/plugins/installed_plugins.json` (machines set up before v4.50.0
-   that never ran the converge step), follow the recovery command it prints —
-   the CHANGELOG's v5.0.0 section has the same instructions.
+2. Run your tool's install commands above.
 
-Details: the CHANGELOG's v5.0.0 section. Also check `CLAUDE.local.md` and
-`~/.claude/CLAUDE.md` for references to commands v5 removed.
+Details: the CHANGELOG's v5.0.0 section. Also check `AGENTS.override.md` and
+`~/.codex/AGENTS.md` for references to commands v5 removed.
 
 ## Per-tool notes
 
-- **Claude Code** is the fully-loaded tool: always-on rules (`.claude/rules/`),
-  team hooks, and the plugin's skills.
+- **Antigravity** honors `disable-model-invocation: true` natively for manual-only
+  skills. It discovers hierarchical `AGENTS.md` instructions and
+  `.agents/` directories. `agy plugin validate` checks packaging and discovery.
+  Verify multi-agent review parity with Codex separately at runtime.
 - **Codex / OpenCode** read `AGENTS.md` (the same baseline; parity is maintained
   in the depot) plus the plugin's skills. Both spawn the review protocol's
   sub-agents natively; Codex may need `features.multi_agent_v2` enabled in
   `~/.codex/config.toml` once.
-- **Opt out** (Claude): `{ "enabledPlugins": { "myst-dev-kit@myst": false } }`
-  in `.claude/settings.local.json`. The committed core works regardless.
 
 ## Personal layer (never version-controlled)
 
-- **`~/.claude/CLAUDE.md`** — global personal instructions (additive).
-- **`CLAUDE.local.md`** at repo root — per-project personal instructions
-  (additive; `.p4ignore`d).
-- **`.claude/settings.local.json`** — personal hooks/permissions.
-  ⚠ To remove a hook locally, DELETE the key — an empty array
-  (`"PreToolUse": []`) is an active override that shadows team hooks.
-- **`~/.claude/skills/`, `~/.agents/skills/`** — personal skills; personal scope
-  overrides project scope in resolution order, so your choice always wins.
+- **Antigravity** — Workspace settings override global settings. Resolution
+  order from highest to lowest is
+  `Workspace hierarchical > Workspace declared JSON > Global ~/.gemini/config/ > Built-in > Global declared JSON`.
+  Check for stale `.agents/skills/` or `.agents/plugins/` copies that can shadow
+  the native plugin.
+- **Codex and OpenCode copy installs** — Personal skills in `~/.agents/skills/`
+  override project copies.
 - **Codex**: `~/.codex/AGENTS.md` (additive). `AGENTS.override.md` REPLACES the
   project file — escape hatch only.
 - Improved something generally useful? Push it back:
@@ -164,8 +161,9 @@ Details: the CHANGELOG's v5.0.0 section. Also check `CLAUDE.local.md` and
 
 ## Verify your install (1 minute)
 
-1. Claude: `/plugin` shows `myst-dev-kit` at the current version; typing `/`
-   lists dev-kit skills (`tdd`, `grilling`, `review-and-submit`...).
+1. Antigravity — `agy plugin list --json` shows `myst-dev-kit` enabled with 32 skills.
+   From the clone, `agy plugin validate ./plugins/myst-dev-kit --strict --json`
+   reports 0 findings.
 2. Codex: `codex plugin list` shows `myst-dev-kit@myst` installed.
 3. OpenCode: `opencode debug skill` lists the skills you added.
 4. For a daily-use check, draft a description through the appropriate skill:

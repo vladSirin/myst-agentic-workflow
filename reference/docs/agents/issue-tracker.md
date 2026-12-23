@@ -16,8 +16,7 @@ If you're unsure whether a `.scratch/` file should be submitted: assume
 **yes**, unless it matches a `.p4ignore` / `.gitignore` exclusion (rare;
 typically only `_tmp/` or `.cache/` style directories).
 
-Genuinely local-only state lives elsewhere — `.claude/settings.local.json`,
-`.Codex/settings.local.json`. Those are per-machine, not `.scratch/`.
+Genuinely local-only state lives elsewhere — `.Codex/settings.local.json`. Keep this file out of `.scratch/`.
 
 ## Conventions
 

@@ -2,7 +2,9 @@
 
 # myst-agentic-workflow
 
-**A lean agentic skills library for [Claude Code](https://github.com/anthropics/claude-code), [Codex](https://github.com/openai/codex), and [OpenCode](https://opencode.ai) — one shared source, per-tool one-line install.**
+[![License: MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0-red.svg)](LICENSE)
+
+**A lean agentic skills library for Antigravity, [Codex](https://github.com/openai/codex), and [OpenCode](https://opencode.ai) — one shared source, per-tool install.**
 
 Skills for the delivery loop (discussion → spec → tickets → triage → implement → verify → review/publish), engineering discipline (TDD, debugging, design, grilling), and a vendored two-axis code-review engine. Protocols are VCS-agnostic, with Perforce and git command forms. The plugin supplies skills and their reference files; it registers no agents, commands, or hooks.
 
@@ -42,13 +44,20 @@ for the scope of historical checks.
 
 ## Install
 
-| Tool | One-liner |
+| Tool | Install |
 |---|---|
-| **Claude Code** | `/plugin marketplace add vladSirin/myst-agentic-workflow` then `/plugin install myst-dev-kit@myst`, restart the session. (Myst team projects pre-register the marketplace — skip the first command there.) |
+| **Antigravity** | `git clone https://github.com/vladSirin/myst-agentic-workflow.git`<br>`cd myst-agentic-workflow`<br>`agy plugin validate ./plugins/myst-dev-kit --strict --json`<br>`agy plugin install ./plugins/myst-dev-kit` |
 | **Codex** | Paste both, then start a new session:<br>`codex plugin marketplace add vladSirin/myst-agentic-workflow`<br>`codex plugin add myst-dev-kit@myst` |
-| **OpenCode** — or any tool that scans `~/.claude/skills` / `~/.agents/skills` | `npx skills add vladSirin/myst-agentic-workflow --global` — per-skill selection at personal scope (Node ≥ 22.20; add `--copy` on Windows). Omit `--global` for project scope. |
+| **OpenCode** — or any tool that scans `~/.agents/skills` | `npx skills add vladSirin/myst-agentic-workflow --global` — per-skill selection at personal scope (Node ≥ 22.20; add `--copy` on Windows). Omit `--global` for project scope. |
 
-**Updating** — Claude Code: `claude plugin marketplace update myst` then `claude plugin update myst-dev-kit@myst`, restart (the marketplace refresh alone moves nothing you have installed). Codex: `codex plugin marketplace upgrade` (there is no separate plugin-update subcommand). npx consumers: re-run the add command.
+Antigravity also discovers skills in `.agents/skills` and `~/.gemini/config/skills`.
+
+**Updating** — Antigravity's `agy plugin` has no `update` subcommand. Run
+`git pull` in your clone and back up any personal edits inside
+`~/.gemini/config/plugins/myst-dev-kit`. Run `agy plugin uninstall myst-dev-kit`,
+then `agy plugin install ./plugins/myst-dev-kit`.
+
+For Codex, run `codex plugin marketplace upgrade`. For npx installs, re-run the add command.
 
 Copy installs also need the [refresh cleanup steps](docs/upstream-refresh-install-cleanup.md)
 when crossing this migration boundary. Re-running add can leave retired skill
@@ -62,9 +71,9 @@ upgrade refreshes Git sources; see [SETUP](SETUP.md#update) for the local-path c
 Two steps — details in the [CHANGELOG](CHANGELOG.md)'s v5.0.0 section:
 
 1. Fetch `retire-legacy.ps1` from this repo and run it with `-WhatIf` (report-only), then without. It cleans v4 per-user state — the dedicated clone, generated reviewer agents, stale config keys — refuses to touch state it cannot prove committed, and backs up configs before writing.
-2. Run your tool's one-liner from the table above.
+2. Run your tool's install commands from the table above.
 
-Also check personal instruction files (`CLAUDE.local.md`, `~/.claude/CLAUDE.md`) for references to commands v5 removed. The v4 installer scripts are gone; a single deprecation stub remains that prints these steps and exits nonzero. The stub and `retire-legacy.ps1` are transitional and will be removed together in a later MINOR release.
+Also check personal instruction files (`~/.codex/AGENTS.md`, `AGENTS.override.md`) for references to commands v5 removed. The v4 installer scripts are gone; a single deprecation stub remains that prints these steps and exits nonzero. The stub and `retire-legacy.ps1` are transitional and will be removed together in a later MINOR release.
 
 ## What you get
 
@@ -78,7 +87,7 @@ OpenCode uses the names in SKILL.md; it does not inherit the Codex display prefi
 
 Two kinds of skill, split by how they start:
 
-- **User-invoked** — intended to start only on your request. Claude uses `disable-model-invocation: true`; migrated Codex entries also carry native invocation metadata. OpenCode needs a permission rule and an explicit `/name` command; see the [tested handoff setup](SETUP.md#opencode-invocation-configuration). The frontmatter flag alone does not enforce this in every host.
+- **User-invoked** — intended to start only on your request. Antigravity natively honors `disable-model-invocation: true` in `SKILL.md` frontmatter. Migrated Codex entries also carry native invocation metadata. OpenCode needs a permission rule and an explicit `/name` command; see the [tested handoff setup](SETUP.md#opencode-invocation-configuration). The frontmatter flag alone does not enforce this in every host.
 - **Model-invoked** — the agent loads them itself whenever the task matches the description. You can also call any of them explicitly; the marker only removes the automatic path, never the manual one.
 
 OpenCode 1.18.35 hides skill commands from slash-menu suggestions. A custom
@@ -174,22 +183,24 @@ A working team library shared as-is: no support commitments, no roadmap, and rel
 ```
 myst-agentic-workflow/
 ├── README.md / CHANGELOG.md / CONTRIBUTING.md / SETUP.md / LICENSE
-├── bump.ps1                          # release helper: 2 manifest versions + CHANGELOG check + tag
+├── bump.ps1                          # 2 manifest versions + CHANGELOG check + optional tag
 ├── retire-legacy.ps1                 # transitional v4-state cleanup (dies with the stub in a later MINOR)
 ├── .github/workflows/tests.yml       # CI: PS 5.1 parse, ASCII/BOM, lint, pinned-source verification
 ├── tools/verify_upstream.py          # repository-only pinned-source verifier
 ├── tools/check_review_probes.py      # scores review protocol probe results
 ├── upstream-policy.json             # local skills and explicit migration debt
 ├── .github/workflows/release.yml     # tag push v* -> GitHub Release from the CHANGELOG section
-├── .claude-plugin/marketplace.json   # plugin marketplace (Claude Code native)
 ├── .agents/plugins/marketplace.json  # plugin marketplace (Codex native)
 ├── assets/                           # banner and logo
 ├── docs/                             # ADRs, migration and verification guides
 ├── fixtures/                         # review protocol test cases
 ├── tests/                            # review protocol, upstream verification, and weekly report tests
 ├── plugins/myst-dev-kit/
-│   ├── .claude-plugin/plugin.json    # dual plugin manifests (one per tool)
-│   ├── .codex-plugin/plugin.json
+│   ├── plugin.json                   # Antigravity manifest
+│   ├── .codex-plugin/plugin.json     # Codex manifest
+│   ├── README.md                     # standalone plugin overview
+│   ├── LICENSE
+│   ├── assets/logo.svg
 │   └── skills/                       # the library — ONE shared source for every tool
 └── reference/                        # starter docs for a consuming project
 ```
@@ -206,8 +217,12 @@ v5 restructure and its tradeoffs.
 
 ## License
 
-Myst and the vendored [mattpocock/skills](https://github.com/mattpocock/skills)
-content are MIT-licensed. Hammer v0.30.0 content in `deep-dive` and
-`roundtable` has no public license. Vendoring and redistribution rely on
-the existing owner authorization (sxc, 2026-08-27). The MIT notices grant
-no rights to Hammer content. See [LICENSE](LICENSE) and each skill's provenance.
+Myst-authored content is licensed under **MIT + NO CLAUDE (`MITNC-1.0`, `LicenseRef-MITNC-1.0`)**.
+It grants MIT-style terms to everyone except the excluded parties defined in
+[LICENSE](LICENSE), including Anthropic, PBC, its affiliates, and their tools and models.
+
+Vendored [mattpocock/skills](https://github.com/mattpocock/skills) content remains
+MIT-licensed. Hammer v0.30.0 content in `deep-dive` and `roundtable` has no public
+license. Vendoring and redistribution rely on the existing owner authorization
+(sxc, 2026-08-27). The license notices grant no rights to Hammer content.
+See [LICENSE](LICENSE) and each skill's provenance.

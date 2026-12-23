@@ -18,8 +18,8 @@ inspect the actual folders, including copies from earlier tools or scopes.
 
 | Host | Project scope | Personal scope |
 | --- | --- | --- |
+| Antigravity | `<project>/.agents/skills` | `~/.gemini/config/skills` and native plugin `~/.gemini/config/plugins/myst-dev-kit` |
 | Codex | `<project>/.agents/skills` | `~/.agents/skills` |
-| Claude Code | `<project>/.claude/skills` | `<CLAUDE_CONFIG_DIR>/skills`, or `~/.claude/skills` |
 | OpenCode | `<project>/.agents/skills` | `~/.agents/skills` |
 
 `~` means the user's home folder. CLI 1.7.1 routes Codex and OpenCode through
@@ -48,7 +48,7 @@ skill name, frontmatter, version number or path alone.
    skill discovery roots, plugin folders and the source being installed.
    Record its origin/base and verify the backup's relative file list and
    SHA-256 hashes match the original. A backup under `.agents/skills` or
-   `.claude/skills` is still discoverable and is not suitable.
+   `~/.codex/skills` is still discoverable and is not suitable.
 3. Keep unrelated copies intact. If an uncertain or unrelated same-name folder
    collides with the selected install, stop the dependent replacement and
    report the collision for an owner decision. Do not overwrite it through add.
@@ -67,12 +67,17 @@ same scope and with the selected skills plus dependencies. For example, from
 the consuming project's directory, a full project-scope copy is:
 
 ```text
-npx skills@1.7.1 add <absolute-path-to-selected-checkout>/plugins/myst-dev-kit --skill '*' --agent codex claude-code opencode --copy -y
+npx skills@1.7.1 add <absolute-path-to-selected-checkout>/plugins/myst-dev-kit --skill '*' --agent codex opencode --copy -y
 ```
 
 Use only your actual hosts; add `--global` if that is the recorded scope. The
 example deliberately uses a local pinned checkout.
 Review the destination paths before running it.
+
+Copy installs omit the plugin-level `LICENSE`. When redistributing or sharing
+copied skill folders, include `plugins/myst-dev-kit/LICENSE` alongside them so
+the `MITNC-1.0` notice, Section 2 exclusion, and third-party attributions are
+preserved.
 
 ## Rollback
 
@@ -92,8 +97,8 @@ Keep unrelated personal entries; report them separately from the Myst catalog.
 Start a fresh session and inspect the host's skill list at that scope. Do not
 claim the whole machine is clean from one project fixture or one host list.
 
-Native Claude/Codex plugin users use the normal plugin update/replacement path
-and a fresh session. A Codex local-path marketplace needs its plugin add command
-again to select changed content; marketplace upgrade refreshes Git sources.
-Follow the [update instructions](../SETUP.md#update). Leave native plugin
-caches alone. The copy cleanup is manual and separate from the v4 cleanup.
+Native Codex and Antigravity plugin users should follow the
+[update instructions](../SETUP.md#update) and start a fresh session.
+For a local-path Codex marketplace, repeat the plugin add command to select
+changed content. Marketplace upgrade refreshes Git sources. Leave native plugin
+caches alone. Copy cleanup is manual and separate from the v4 cleanup.

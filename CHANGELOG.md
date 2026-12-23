@@ -35,10 +35,19 @@ exception to the normal tag-on-bump rule. On 2026-10-29, the owner reported
 positive use on this PC and authorized release finalization, the PR merge,
 and the 5.6.0 tag/release. Future changes use the normal versioning rules.
 
-**The number lives in two places** — `plugins/myst-dev-kit/.claude-plugin/plugin.json` and
-`plugins/myst-dev-kit/.codex-plugin/plugin.json`. `./bump.ps1 -Version X.Y.Z` updates both,
-checks this file has the matching section, and tags. (Before v5.0.0 the number lived in five
-places; the other three sites no longer exist.)
+**The version lives in two places** — `plugins/myst-dev-kit/plugin.json` and
+`plugins/myst-dev-kit/.codex-plugin/plugin.json`. `./bump.ps1 -Version X.Y.Z`
+checks this file for the matching section and updates both manifests.
+Add `-Commit` to commit both manifests and create the annotated release tag.
+
+## [6.0.0] - 2026-12-23 - MITNC-1.0 license, Claude removal, and native Antigravity support
+
+MAJOR: relicensed Myst-authored content to `MITNC-1.0` (`LicenseRef-MITNC-1.0`), removed all Claude Code / Anthropic model and tool support, and added first-class native Antigravity plugin support.
+
+- **Breaking — Removed Claude Code & Anthropic support:** deleted `.claude-plugin/marketplace.json`, `plugins/myst-dev-kit/.claude-plugin/plugin.json`, and `reference/claude/CLAUDE.md`; removed `claude_code` collection and Anthropic pricing rules (`claude-opus`, `claude-sonnet`, `claude-haiku`) from `weekly-report`; removed Claude plugin registry/cache steps from `retire-legacy.ps1`; and cleaned Claude/`CLAUDE.md` references from active skills, templates, CI, docs, and tests.
+- **License — `MITNC-1.0` (`LicenseRef-MITNC-1.0`):** updated `LICENSE`, `plugins/myst-dev-kit/LICENSE`, and `plugins/myst-dev-kit/.codex-plugin/plugin.json` to `MIT + NO CLAUDE License (MITNC-1.0)` for Myst-authored content while preserving the third-party `mattpocock/skills` MIT notice and Hammer attribution intact. Added copy-install license preservation guidance to `docs/upstream-refresh-install-cleanup.md`.
+- **Native Antigravity plugin support:** added `plugins/myst-dev-kit/plugin.json` (strict Antigravity schema, skills-only), byte-identical `plugins/myst-dev-kit/assets/logo.svg`, and standalone `plugins/myst-dev-kit/README.md`; relocated `reference/codex/AGENTS.md` to `reference/AGENTS.md` unified across Antigravity, Codex, and OpenCode; documented local-clone `agy plugin install ./plugins/myst-dev-kit`, safe uninstall/reinstall updates, and Antigravity's workspace-overrides-global discovery precedence across `README.md`, `SETUP.md`, `CONTRIBUTING.md`, and `docs/upstream-refresh-install-cleanup.md`.
+- **Release tooling & contracts:** updated `bump.ps1` with two-phase preflight, atomic sibling temp-file staging/replacement, and rollback across `plugins/myst-dev-kit/plugin.json` and `plugins/myst-dev-kit/.codex-plugin/plugin.json`; updated `.github/workflows/tests.yml` and `.github/workflows/release.yml` for dual-manifest validation; and expanded `tests/test_repo_contracts.py` and `tests/test_powershell_helpers.py` (135 tests passing; 26 upstream bundles verified byte-for-byte intact).
 
 ## [5.8.0] - 2026-12-22 - Executable review engine, upstream refresh, and leaner skills
 

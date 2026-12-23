@@ -6,7 +6,7 @@ Keep project-specific decisions here and follow the installed
 
 ## Where to start
 
-- Project instructions live in `CLAUDE.md` or `AGENTS.md`.
+- Project instructions live in `AGENTS.md`.
 - [Issue tracker](../agents/issue-tracker.md) identifies specs and tickets.
 - [Triage labels](../agents/triage-labels.md) defines ownership and status.
 - [Domain docs](../agents/domain.md) locates glossaries and ADRs.
