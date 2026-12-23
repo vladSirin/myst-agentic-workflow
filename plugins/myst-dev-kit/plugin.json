@@ -1,7 +1,7 @@
 {
     "name": "myst-dev-kit",
     "displayName": "Myst Dev Kit",
-    "version": "5.8.0",
+    "version": "6.0.0",
     "description": "Shared skills for agentic delivery, engineering discipline, and two-axis code review across Git and Perforce workflows.",
     "logo": "assets/logo.svg",
     "author": {
