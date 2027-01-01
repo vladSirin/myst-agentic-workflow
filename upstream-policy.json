@@ -4,6 +4,7 @@
     "changelist-verification",
     "design",
     "p4-description",
+    "prune-prose",
     "review-and-submit",
     "weekly-report"
   ],

@@ -161,7 +161,7 @@ Details: the CHANGELOG's v5.0.0 section. Also check `AGENTS.override.md` and
 
 ## Verify your install (1 minute)
 
-1. Antigravity — `agy plugin list --json` shows `myst-dev-kit` enabled with 32 skills.
+1. Antigravity — `agy plugin list --json` shows `myst-dev-kit` enabled with 33 skills.
    From the clone, `agy plugin validate ./plugins/myst-dev-kit --strict --json`
    reports 0 findings.
 2. Codex: `codex plugin list` shows `myst-dev-kit@myst` installed.
