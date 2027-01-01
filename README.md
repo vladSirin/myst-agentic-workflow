@@ -102,7 +102,7 @@ The pipeline: discussion → spec → tickets → triage → implement → verif
 Model-invoked:
 
 - **[agentic-workflow](plugins/myst-dev-kit/skills/agentic-workflow/SKILL.md)** — guides non-trivial feature work through acceptance and spec closeout. Covers project pointers, dependency routing, and glossary paths.
-- **[review-and-submit](plugins/myst-dev-kit/skills/review-and-submit/SKILL.md)** — the mandatory pre-publish protocol: two-axis review, verified results inside Evidence, target-specific command and formatter loading, preflight, and human-gated publication. Copy installs need agentic-workflow, code-review, and the target formatter (pr for Git; p4-description for Perforce).
+- **[review-and-submit](plugins/myst-dev-kit/skills/review-and-submit/SKILL.md)** — mandatory two-axis review, verified Evidence, preflight, and human-gated publication. Copy installs need agentic-workflow, prune-prose, code-review, and the target formatter (pr for Git or p4-description for Perforce).
 - **[code-review](plugins/myst-dev-kit/skills/code-review/SKILL.md)** — Matt Pocock's bundled two-axis review starts fresh Standards and Spec reviewers. Myst pins the Git or Perforce input, tracks completion per axis, and returns fixes to the reviewer who raised them. Invoke `myst-dev-kit:code-review`, or its full Myst path in copy hosts ([VCS routing](docs/vcs-review-routing-2026-10-20.md)).
 - **[pr](plugins/myst-dev-kit/skills/pr/SKILL.md)** — Git-only PR bodies using intact Matt Pocock source and show-me credits; Myst adds project vocabulary, ticket pointers, and verified review evidence. Never used for P4 targets. Copy installs need agentic-workflow.
 - **[p4-description](plugins/myst-dev-kit/skills/p4-description/SKILL.md)** — local Perforce-only descriptions with established title tags, ASCII text, factual review evidence, and Submit Risk. Inspired by pr/show-me; never invokes Git-only pr. Copy installs need agentic-workflow.
@@ -113,7 +113,7 @@ User-invoked:
 - **[to-spec](plugins/myst-dev-kit/skills/to-spec/SKILL.md)** — synthesize the conversation into a spec through unchanged upstream instructions and local tracker, glossary, and state rules. Copy installs need agentic-workflow.
 - **[to-tickets](plugins/myst-dev-kit/skills/to-tickets/SKILL.md)** — Matt Pocock source with Myst tracker routing; split approved work into tracer-bullet tickets with blockers and parent links.
 - **[triage](plugins/myst-dev-kit/skills/triage/SKILL.md)** — Matt Pocock source with Myst tracker and glossary routing; categorise, verify, grill, and write agent briefs.
-- **[implement](plugins/myst-dev-kit/skills/implement/SKILL.md)** — implement a spec or ticket through Matt Pocock's bundled plain-source skill. Myst resolves ticket IDs and supplies the ticket's committed and uncommitted Git changes or its named Perforce changelist for review. Copy installs need agentic-workflow, tdd, review-and-submit, code-review, and the target formatter required by review-and-submit.
+- **[implement](plugins/myst-dev-kit/skills/implement/SKILL.md)** — implement a spec or ticket through Matt Pocock's bundled plain-source skill. Myst resolves ticket IDs and supplies the ticket's committed and uncommitted Git changes or its named Perforce changelist for review. Copy installs need agentic-workflow, tdd, review-and-submit, prune-prose, code-review, and the target formatter required by review-and-submit.
 - **[implement-spec](plugins/myst-dev-kit/skills/implement-spec/SKILL.md)** -- Matt Pocock's task-graph/worktree workflow uses fresh agents for an approved Git spec. User-only; never for Perforce. Myst retains project, dependency, review and publication rules. Copy installs need the declared dependencies and their closure.
 - **[wayfinder](plugins/myst-dev-kit/skills/wayfinder/SKILL.md)** — Matt Pocock's decision map uses fresh agents for parallel research tickets. Myst maps the tracker, glossary and research artifacts to the project. User-invoked.
 
@@ -121,7 +121,8 @@ User-invoked:
 
 Model-invoked:
 
-- **[tdd](plugins/myst-dev-kit/skills/tdd/SKILL.md)** — test-first development through unchanged plain upstream references and red-green cycles, with local glossary and review routing. Copy installs also need agentic-workflow, codebase-design, review-and-submit, code-review, and its target formatter.
+- **[prune-prose](plugins/myst-dev-kit/skills/prune-prose/SKILL.md)** — local skill that classifies Git diffs and Perforce CLs into Tier 1 instructions and Tier 2 working docs. Copy installs need agentic-workflow.
+- **[tdd](plugins/myst-dev-kit/skills/tdd/SKILL.md)** — test-first development through unchanged plain upstream references and red-green cycles, with local glossary and review routing. Copy installs also need agentic-workflow, codebase-design, review-and-submit, prune-prose, code-review, and its target formatter.
 - **[diagnosing-bugs](plugins/myst-dev-kit/skills/diagnosing-bugs/SKILL.md)** — Matt Pocock source with Myst glossary and VCS routing; diagnose hard bugs and performance regressions.
 - **[design](plugins/myst-dev-kit/skills/design/SKILL.md)** — design and plan documents: correct name, correct location, standard template, WIP-to-final lifecycle.
 - **[prototype](plugins/myst-dev-kit/skills/prototype/SKILL.md)** — intact Matt Pocock logic demos and contrasting UI variants, with Myst project/VCS capture and validation routing. Copy installs need agentic-workflow.
