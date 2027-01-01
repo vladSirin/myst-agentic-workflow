@@ -42,7 +42,7 @@ audit reports non-compliant submits to Feishu `#cl-audit` after the fact.
 
 OpenCode does not recognize disable-model-invocation; its
 [documented skill fields and permissions](https://opencode.ai/docs/skills/#write-frontmatter)
-use a separate host policy. To preserve explicit invocation for handoff, merge
+use a separate host policy. For explicit invocation of handoff and audition-prose, merge
 this setting into the project's `opencode.json`, preserving existing settings,
 then start a fresh session:
 
@@ -50,12 +50,14 @@ then start a fresh session:
 {
   "permission": {
     "skill": {
+      "audition-prose": "deny",
       "handoff": "deny"
     }
   }
 }
 ```
 
+Invoke `/audition-prose` manually.
 Invoke `/handoff` explicitly or run `opencode run --command handoff`.
 The setting blocks model skill-tool calls, including those requested by another
 skill, while the explicit command still loads the public wrapper. Both paths
@@ -80,6 +82,7 @@ and keep the skill-tool denial for this user-only skill.
 {
   "permission": {
     "skill": {
+      "audition-prose": "deny",
       "handoff": "deny"
     }
   },
@@ -161,7 +164,7 @@ Details: the CHANGELOG's v5.0.0 section. Also check `AGENTS.override.md` and
 
 ## Verify your install (1 minute)
 
-1. Antigravity — `agy plugin list --json` shows `myst-dev-kit` enabled with 33 skills.
+1. Antigravity — `agy plugin list --json` shows `myst-dev-kit` enabled with 34 skills.
    From the clone, `agy plugin validate ./plugins/myst-dev-kit --strict --json`
    reports 0 findings.
 2. Codex: `codex plugin list` shows `myst-dev-kit@myst` installed.

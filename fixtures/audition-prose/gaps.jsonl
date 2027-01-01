@@ -1,0 +1,6 @@
+{"schema_version":1,"type":"shell","command":"cat guide.md"}
+invalid
+{"schema_version":1,"type":"shell","command":"eval $cmd","output":""}
+{"schema_version":1,"type":"child_session"}
+{"schema_version":1,"type":"unrecognized"}
+{"schema_version":1,

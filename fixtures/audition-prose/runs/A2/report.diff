@@ -1,0 +1,13 @@
+From aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa Mon Sep 17 00:00:00 2001
+commit bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+Branch: feature/A2 CL#58217
+Condition: A (Full instructions)
+Path: runs/A2
+diff --git a/report.py b/report.py
+index abc1234..dcba987 100644
+--- a/report.py
++++ b/report.py
+@@ -1,2 +1,2 @@
+-print(rows)
++print(sorted(rows))
+ # export
