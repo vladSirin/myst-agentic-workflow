@@ -1,0 +1,4 @@
+interface:
+  short_description: "Test which agent instructions earn their place"
+policy:
+  allow_implicit_invocation: false

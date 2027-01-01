@@ -1,0 +1,144 @@
+{
+  "schema_version": 1,
+  "preregistration_sha256": "d6009d7ac0785c48a24776611a3b84edb7e36a2ced1dcfdcc6bfefa3cb0b9a57",
+  "redact_terms": [
+    "Private Author"
+  ],
+  "replicates": [
+    {
+      "replicate_id": "C1",
+      "task_id": "export",
+      "condition_id": "C",
+      "workspace_root": "runs/C1",
+      "condition_label": "Checks",
+      "branch": "feature/C1",
+      "cl": 58210,
+      "artifacts": [
+        {
+          "name": "report.diff",
+          "path": "runs/C1/report.diff"
+        }
+      ]
+    },
+    {
+      "replicate_id": "C2",
+      "task_id": "export",
+      "condition_id": "C",
+      "workspace_root": "runs/C2",
+      "condition_label": "Checks",
+      "branch": "feature/C2",
+      "cl": 58211,
+      "artifacts": [
+        {
+          "name": "report.diff",
+          "path": "runs/C2/report.diff"
+        }
+      ]
+    },
+    {
+      "replicate_id": "C3",
+      "task_id": "export",
+      "condition_id": "C",
+      "workspace_root": "runs/C3",
+      "condition_label": "Checks",
+      "branch": "feature/C3",
+      "cl": 58212,
+      "artifacts": [
+        {
+          "name": "report.diff",
+          "path": "runs/C3/report.diff"
+        }
+      ]
+    },
+    {
+      "replicate_id": "B1",
+      "task_id": "export",
+      "condition_id": "B",
+      "workspace_root": "runs/B1",
+      "condition_label": "Checks and guidance",
+      "branch": "feature/B1",
+      "cl": 58213,
+      "artifacts": [
+        {
+          "name": "report.diff",
+          "path": "runs/B1/report.diff"
+        }
+      ]
+    },
+    {
+      "replicate_id": "B2",
+      "task_id": "export",
+      "condition_id": "B",
+      "workspace_root": "runs/B2",
+      "condition_label": "Checks and guidance",
+      "branch": "feature/B2",
+      "cl": 58214,
+      "artifacts": [
+        {
+          "name": "report.diff",
+          "path": "runs/B2/report.diff"
+        }
+      ]
+    },
+    {
+      "replicate_id": "B3",
+      "task_id": "export",
+      "condition_id": "B",
+      "workspace_root": "runs/B3",
+      "condition_label": "Checks and guidance",
+      "branch": "feature/B3",
+      "cl": 58215,
+      "artifacts": [
+        {
+          "name": "report.diff",
+          "path": "runs/B3/report.diff"
+        }
+      ]
+    },
+    {
+      "replicate_id": "A1",
+      "task_id": "export",
+      "condition_id": "A",
+      "workspace_root": "runs/A1",
+      "condition_label": "Full instructions",
+      "branch": "feature/A1",
+      "cl": 58216,
+      "artifacts": [
+        {
+          "name": "report.diff",
+          "path": "runs/A1/report.diff"
+        }
+      ]
+    },
+    {
+      "replicate_id": "A2",
+      "task_id": "export",
+      "condition_id": "A",
+      "workspace_root": "runs/A2",
+      "condition_label": "Full instructions",
+      "branch": "feature/A2",
+      "cl": 58217,
+      "artifacts": [
+        {
+          "name": "report.diff",
+          "path": "runs/A2/report.diff"
+        }
+      ]
+    },
+    {
+      "replicate_id": "A3",
+      "task_id": "export",
+      "condition_id": "A",
+      "workspace_root": "runs/A3",
+      "condition_label": "Full instructions",
+      "branch": "feature/A3",
+      "cl": 58218,
+      "artifacts": [
+        {
+          "name": "report.diff",
+          "path": "runs/A3/report.diff"
+        }
+      ]
+    }
+  ]
+}

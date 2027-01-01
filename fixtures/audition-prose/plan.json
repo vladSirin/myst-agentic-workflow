@@ -1,0 +1,55 @@
+{
+  "schema_version": 1,
+  "experiment_id": "example-01",
+  "baseline_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "isolation_mode": "snapshot-copy",
+  "tasks": [
+    {
+      "id": "export",
+      "title": "Export a sorted report",
+      "rubric_digest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "mandatory_probes": [
+        "sorted",
+        "complete"
+      ]
+    }
+  ],
+  "conditions": [
+    {
+      "id": "C",
+      "label": "Checks",
+      "prose_bytes": 0,
+      "manifest_digest": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+    },
+    {
+      "id": "B",
+      "label": "Checks and guidance",
+      "prose_bytes": 120,
+      "manifest_digest": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+    },
+    {
+      "id": "A",
+      "label": "Full instructions",
+      "prose_bytes": 250,
+      "manifest_digest": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+    }
+  ],
+  "prune_rule": {
+    "policy": "smallest_acceptable_condition",
+    "min_median_delta": 2,
+    "require_no_probe_regression": true,
+    "min_valid_replicates_per_task_condition": 3,
+    "cross_task_aggregation": "all_tasks_must_pass",
+    "equality_counts_as_beat": true
+  },
+  "budget": {
+    "max_replicates": 9,
+    "max_retries_per_replicate": 1,
+    "timeout_sec": 90.5
+  },
+  "stopping_rule": "Stop at three valid runs per cell or budget exhaustion.",
+  "judge": {
+    "model": "example-judge",
+    "rubric_digest": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+  }
+}

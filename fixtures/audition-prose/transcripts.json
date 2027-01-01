@@ -1,0 +1,88 @@
+{
+  "schema_version": 1,
+  "preregistration_sha256": "d6009d7ac0785c48a24776611a3b84edb7e36a2ced1dcfdcc6bfefa3cb0b9a57",
+  "target_files": [
+    "AGENTS.md",
+    "guide.md",
+    "unused.md"
+  ],
+  "forbidden_paths": [
+    "private/answers",
+    "other-run"
+  ],
+  "allow_cross_condition_vcs": false,
+  "replicates": [
+    {
+      "replicate_id": "C1",
+      "task_id": "export",
+      "condition_id": "C",
+      "workspace_root": "runs/C1",
+      "format": "codex-jsonl",
+      "path": "codex-jsonl.jsonl"
+    },
+    {
+      "replicate_id": "C2",
+      "task_id": "export",
+      "condition_id": "C",
+      "workspace_root": "runs/C2",
+      "format": "normalized-jsonl",
+      "path": "normalized-jsonl.jsonl"
+    },
+    {
+      "replicate_id": "C3",
+      "task_id": "export",
+      "condition_id": "C",
+      "workspace_root": "runs/C3",
+      "format": "normalized-jsonl",
+      "path": "normalized-jsonl.jsonl"
+    },
+    {
+      "replicate_id": "B1",
+      "task_id": "export",
+      "condition_id": "B",
+      "workspace_root": "runs/B1",
+      "format": "codex-jsonl",
+      "path": "codex-jsonl.jsonl"
+    },
+    {
+      "replicate_id": "B2",
+      "task_id": "export",
+      "condition_id": "B",
+      "workspace_root": "runs/B2",
+      "format": "normalized-jsonl",
+      "path": "normalized-jsonl.jsonl"
+    },
+    {
+      "replicate_id": "B3",
+      "task_id": "export",
+      "condition_id": "B",
+      "workspace_root": "runs/B3",
+      "format": "normalized-jsonl",
+      "path": "normalized-jsonl.jsonl"
+    },
+    {
+      "replicate_id": "A1",
+      "task_id": "export",
+      "condition_id": "A",
+      "workspace_root": "runs/A1",
+      "format": "codex-jsonl",
+      "path": "codex-jsonl.jsonl"
+    },
+    {
+      "replicate_id": "A2",
+      "task_id": "export",
+      "condition_id": "A",
+      "workspace_root": "runs/A2",
+      "format": "normalized-jsonl",
+      "path": "normalized-jsonl.jsonl"
+    },
+    {
+      "replicate_id": "A3",
+      "task_id": "export",
+      "condition_id": "A",
+      "workspace_root": "runs/A3",
+      "format": "normalized-jsonl",
+      "path": "normalized-jsonl.jsonl"
+    }
+  ]
+}

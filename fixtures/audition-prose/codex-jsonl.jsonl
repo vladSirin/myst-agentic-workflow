@@ -1,0 +1,2 @@
+{"timestamp": "2026-01-01T00:00:00Z", "type": "response_item", "payload": {"type": "function_call", "name": "exec_command", "arguments": "{\"cmd\": \"Get-Content -Raw guide.md\"}", "call_id": "call_01"}}
+{"timestamp": "2026-01-01T00:00:00Z", "type": "response_item", "payload": {"type": "function_call_output", "call_id": "call_01", "output": "Process exited with code 0\nOutput:\nExport a sorted report."}}

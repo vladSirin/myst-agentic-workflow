@@ -1,0 +1,42 @@
+{
+  "schema_version": 1,
+  "preregistration_sha256": "d6009d7ac0785c48a24776611a3b84edb7e36a2ced1dcfdcc6bfefa3cb0b9a57",
+  "scores": [
+    {
+      "blind_id": "cand-01",
+      "score": 8
+    },
+    {
+      "blind_id": "cand-02",
+      "score": 7
+    },
+    {
+      "blind_id": "cand-03",
+      "score": 8
+    },
+    {
+      "blind_id": "cand-04",
+      "score": 7
+    },
+    {
+      "blind_id": "cand-05",
+      "score": 9
+    },
+    {
+      "blind_id": "cand-06",
+      "score": 7
+    },
+    {
+      "blind_id": "cand-07",
+      "score": 9
+    },
+    {
+      "blind_id": "cand-08",
+      "score": 9
+    },
+    {
+      "blind_id": "cand-09",
+      "score": 8
+    }
+  ]
+}

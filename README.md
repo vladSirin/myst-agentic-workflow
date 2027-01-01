@@ -134,6 +134,7 @@ Model-invoked:
 
 User-invoked:
 
+- **[audition-prose](plugins/myst-dev-kit/skills/audition-prose/SKILL.md)** — local-origin skill for inventorying instructions and testing proposed deletions. User-only. OpenCode needs a [manual invocation rule](SETUP.md#opencode-invocation-configuration). `copy dependency: agentic-workflow, prune-prose`.
 - **[improve-codebase-architecture](plugins/myst-dev-kit/skills/improve-codebase-architecture/SKILL.md)** — Matt Pocock's fresh explorer finds deepening opportunities for an HTML report. Myst maps the glossary, ADRs, history and skill dependencies. User-invoked. OpenCode needs its local invocation rule.
 
 ### Thinking & productivity

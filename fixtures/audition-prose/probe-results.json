@@ -1,0 +1,70 @@
+{
+  "schema_version": 1,
+  "preregistration_sha256": "d6009d7ac0785c48a24776611a3b84edb7e36a2ced1dcfdcc6bfefa3cb0b9a57",
+  "key_map_sha256": "47b75627a64ae6e33f01d438bd2f2229c82a804aa5148354dc7b87e15be8ef82",
+  "results": [
+    {
+      "blind_id": "cand-01",
+      "probes": {
+        "sorted": true,
+        "complete": true
+      }
+    },
+    {
+      "blind_id": "cand-02",
+      "probes": {
+        "sorted": true,
+        "complete": true
+      }
+    },
+    {
+      "blind_id": "cand-03",
+      "probes": {
+        "sorted": true,
+        "complete": true
+      }
+    },
+    {
+      "blind_id": "cand-04",
+      "probes": {
+        "sorted": true,
+        "complete": true
+      }
+    },
+    {
+      "blind_id": "cand-05",
+      "probes": {
+        "sorted": true,
+        "complete": true
+      }
+    },
+    {
+      "blind_id": "cand-06",
+      "probes": {
+        "sorted": true,
+        "complete": true
+      }
+    },
+    {
+      "blind_id": "cand-07",
+      "probes": {
+        "sorted": true,
+        "complete": true
+      }
+    },
+    {
+      "blind_id": "cand-08",
+      "probes": {
+        "sorted": true,
+        "complete": true
+      }
+    },
+    {
+      "blind_id": "cand-09",
+      "probes": {
+        "sorted": true,
+        "complete": true
+      }
+    }
+  ]
+}
